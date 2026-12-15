@@ -37,18 +37,46 @@ python -m linkage experiments                   # docs/evaluation/ablations.md
 python -m linkage explain                       # docs/data-model/query_plans.md
 python -m linkage predict --partition test --final   # predictions/test_predictions.csv (sealed test, once)
 python -m linkage openapi                       # docs/api/openapi.json
+python -m linkage robustness                    # docs/evaluation/robustness.{md,json}: harder generated data, retrained vs shipped model
+python -m linkage assistant-eval                # docs/evaluation/llm_adjudication.{md,json}; needs ANTHROPIC_API_KEY, cached, resumable
 ```
+
+## AI layer
+
+Set `ANTHROPIC_API_KEY` in `.env` (or the environment; with Docker, in the shell or `.env` next to `docker-compose.yml`, which
+passes it through). `GET /v1/assistant/status` and the "AI" pill in the header show whether it is on. Optional settings:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `COPILOT_MODEL` | `claude-opus-5-5` | model for the pair second opinion (chosen by the experiment) |
+| `COPILOT_EFFORT` | `medium` | `low`, `medium` or `high` |
+| `AGENT_MODEL` | `claude-opus-5-5` | model for the chat assistant |
+| `AGENT_MAX_ROUNDS` | `8` | tool rounds per question |
+| `ASSISTANT_RATE_PER_MIN` | `30` | language-model calls per minute, all clients together |
+| `SOURCES_DIR` | `backend/sources.d` | where declarative source specs are stored |
+
+MCP: `python -m linkage mcp` (stdio), configured for Claude Code by `.mcp.json`; see `assistant.md`. If a call fails with
+"no credit left" or "key rejected", the message comes straight from the API response: fix the key or the balance, nothing
+needs restarting. Suggestions that were already made stay visible in the review queue without a key; new ones need it.
 
 ## On the day: the three expected changes
 
 **1. A fifth source with another format and an extra field.**
-Add `backend/src/linkage/sources/<name>.py` with a `parse(row)` function and an `ADAPTER = SourceAdapter(...)`, register it in
-`sources/__init__.py`, add a row to `source_system` in a new migration (`0004_...sql`), and add one sample row to
-`backend/tests/test_sources.py`. An extra field that the model does not use stays in `source_record.raw`; if it should
-be used, add a column in the same migration and a feature in `features.py`. Then `ingest`, `block`, `cluster`.
+*Without code* (about a minute, see `onboarding.md`): `python -m linkage onboard-source FILE --code NAME` prints a proposed
+mapping and the checks (add `--no-llm` to keep the file on the machine); fix the JSON if needed and pass it back with
+`--spec`; `--write` saves `backend/sources.d/NAME.json` and registers the source; `python -m linkage link-source NAME --dir DIR`
+then links its rows through the incremental linker, or put the file in `data/raw/` and run `ingest`, `block`, `cluster` for a
+full re-link. An extra column that no field uses stays in `source_record.raw`, and the check says so.
+
+*With code, when the format needs logic a mapping cannot express:* add `backend/src/linkage/sources/<name>.py` with a
+`parse(row)` function and an `ADAPTER = SourceAdapter(...)`, register it in `sources/__init__.py`, add a row to `source_system`
+in a new migration (`0005_...sql`; `0004` is the assistant tables), and add one sample row to `backend/tests/test_sources.py`.
+If the extra field should be used by the model, add a column in the same migration and a feature in `features.py`.
+Then `ingest`, `block`, `cluster`.
 
 **2. A late batch linked without re-running everything.**
-`POST /v1/records` for each record (or call `incremental.link_record` in a loop). Each record is blocked against the stored
+`python -m linkage link-source NAME` for a registered source file, or `POST /v1/records` for each record (or call
+`incremental.link_record` in a loop). Each record is blocked against the stored
 records through the indexes, scored, and attached to the best entity, or given a new one; existing entities are never merged
 automatically. Ambiguous cases land in the review queue.
 

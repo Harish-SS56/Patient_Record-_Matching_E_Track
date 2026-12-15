@@ -1,7 +1,8 @@
 # Architecture
 
 One PostgreSQL 17 database, one Python service, one small web UI. No external API is on the scoring path,
-so the system works offline and gives the same answer for the same input.
+so the system works offline and gives the same answer for the same input. An optional AI layer (below) advises humans
+and never changes an entity.
 
 ```
  source files ──► adapters ──► normalise() ──► source_record (insert-only)
@@ -22,6 +23,12 @@ so the system works offline and gives the same answer for the same input.
    FastAPI:  /v1/match   /v1/records (incremental link)   /v1/review/*   /health  /version
                     ▲
         React review UI (served by the same process)
+
+ AI layer (optional, advisory; needs ANTHROPIC_API_KEY):
+   Review page ─► /v1/assistant/suggest ─► copilot ───────────┐
+   Assistant   ─► /v1/assistant/chat ────► agent loop ────────┼─► 9 read-only tools ─► same PostgreSQL
+   MCP clients ─► python -m linkage mcp ──────────────────────┘     (records, entities, pairs, queue, SQL, docs search)
+   new source file ─► onboard-source ─► declarative spec ─► link-source ─► incremental linker
 ```
 
 ## Decisions and why
@@ -38,18 +45,29 @@ so the system works offline and gives the same answer for the same input.
 | Human verdicts are constraints, not labels | "Same" becomes a must-link and "different" a cannot-link in every later clustering run. Verdicts are stored in `review_decision`. |
 | Incremental linker never merges two existing entities by itself | A wrong automatic merge is the expensive mistake. A new record joins the best entity only if it clearly beats the runner-up (margin 0.15); otherwise it gets its own entity and the pair is queued for review. |
 | Advisory locks on blocking keys | Two copies of the same patient arriving at once cannot both create a new entity. |
-| No leakage by construction | Only `truth.py` reads `data/truth`; a test fails if serving code imports it. Splits are entity-disjoint. The test partition is scored only with `--final`. |
+| No leakage by construction | Only the evaluation modules read `data/truth` (an allow-list in `tests/test_truth_isolation.py`); a test fails if serving code or `assistant/` reads it. Splits are entity-disjoint. The test partition is scored only with `--final`. |
+| The language model stays off the scoring path | Scores must be reproducible and free of an external dependency. The copilot is measured separately (`evaluation/llm_adjudication.md`): it is right far more often than the model on uncertain pairs, but applying its verdicts automatically does not improve F1, so it advises a human. |
+| One tool set for the chat agent and the MCP server | `assistant/tools.py` defines nine tools once; the agent loop and `mcp_server.py` both use them, so what is tested is what is exposed. Tools are read-only except `propose_decision`, which stores a suggestion row. |
+| Retrieval over the documentation lives in PostgreSQL | Weighted full-text search over 169 heading-sized chunks, trigram fallback, no embeddings and no second service. The corpus is small and technical, exact terms work, and the ranking is inspectable. |
+| Free-form SQL for analytics is guarded, not trusted | One `SELECT`, read-only transaction, 4 s timeout, 50 rows, forbidden keywords. A deployment should add a read-only database role as the real boundary. |
+| Sources are data, not only code | A `SourceSpec` JSON (column mapping, name layout, date format, sex codes, address layout) builds an adapter; the proposal is checked on the whole file and reviewed by a human before `--write` (`onboarding.md`). The built-in adapters stay as plain modules. |
 
 ## Code map
 
 | Path | Role |
 |---|---|
-| `backend/db/migrations/` | SQL schema: core tables and constraints, blocking indexes, matching tables |
+| `backend/db/migrations/` | SQL schema: core tables and constraints, blocking indexes, matching tables, assistant tables (`doc_chunk`, `assistant_suggestion`) |
 | `backend/src/linkage/sources/` | one adapter per source system |
 | `normalize.py`, `lexicon.py` | shared cleaning, nickname and street-abbreviation tables |
 | `blocking.py`, `matcher.py` | batch passes and the same logic for one probe record |
 | `features.py`, `model.py`, `training.py` | features, model, calibration, thresholds |
 | `cluster.py`, `batch.py`, `incremental.py` | clustering, batch write-out, online linking and human decisions |
-| `evaluate.py`, `report.py`, `experiments.py`, `explain.py` | metrics, error analysis, ablations, EXPLAIN evidence |
-| `api/` | FastAPI app and Pydantic schemas |
-| `frontend/` | Vite + React + TypeScript + Tailwind + TanStack Query, client types generated from the OpenAPI document |
+| `evaluate.py`, `report.py`, `experiments.py`, `explain.py` | metrics (with block bootstrap intervals), curves, error analysis, ablations, EXPLAIN evidence |
+| `robustness.py`, `data_generation/synth/stress.py` | evaluation on harder generated data (more noise, more look-alikes) |
+| `review.py`, `stats.py` | review queue with reasons and cached suggestions; counts for the overview and the assistant |
+| `assistant/` | `llm.py` client and error messages, `copilot.py` structured pair verdict, `agent.py` streaming tool loop, `tools.py` the nine tools and SQL guard, `docs_index.py` documentation retrieval, `context.py` record views for prompts |
+| `adjudication.py` | offline experiment: copilot against ground truth on dev (`assistant-eval`) |
+| `mcp_server.py` | MCP server over the same tools |
+| `sources/declarative.py`, `onboarding.py` | spec-driven adapters; profile, propose, check and register a new source |
+| `api/` | FastAPI app and Pydantic schemas; `api/assistant.py` for stats, pair and graph views and the assistant endpoints |
+| `frontend/` | Vite + React + TypeScript + Tailwind + TanStack Query, client types generated from the OpenAPI document; hand-written SVG charts with no chart library |

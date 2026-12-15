@@ -14,7 +14,29 @@
   results.
 * **Large components** (more than 25 records) are clustered with the edges that exist rather than all pairwise scores. None
   occurred on dev or test.
-* **Not implemented:** the optional LLM reviewer assistant, pgvector embeddings, authentication and authorisation on the API
-  (the review UI is meant for a trusted internal network), and background jobs for very large late batches.
-* **Privacy.** Records contain personal data fields. Everything here is synthetic. A real deployment needs access control, audit
-  of reads, and encryption at rest, which this prototype does not provide.
+* **Not implemented:** pgvector embeddings (documentation search is lexical), authentication and authorisation on the API
+  (the review UI is meant for a trusted internal network), background jobs for very large late batches, and a web UI for
+  onboarding a source (it is a command-line step, `onboarding.md`).
+* **Blocking recall is the first thing to fail under noise.** On generated data with three times the field noise the model's
+  pairwise F1 only falls from 0.998 to 0.984, but blocking recall falls from 99.4% to 93.2%; the rule baseline falls from
+  0.964 to 0.886 and exact match from 0.733 to 0.386 (`evaluation/robustness.md`). Retraining on the noisier data changes the
+  score by less than 0.001, so the weakness is candidate generation, not the classifier.
+* **The AI copilot is advisory, and its measurement is partly incomplete.** On the 163 uncertain dev pairs it is right 87%
+  (95% interval 81 to 92%) of the time it answers, against 64% for the matching score, but it abstains on about a quarter of
+  the pairs and applying its verdicts automatically does not raise F1. The experiment is on one partition of synthetic
+  data; the "informed" Opus row stopped when the API credit ran out (39 of 163 pairs missing, flagged in the report) and
+  has to be re-run to complete.
+* **The AI layer depends on an external service.** It needs a key, a network and credit, costs about 1.7 US cents per Opus
+  call, is rate limited (30 calls a minute for all clients) and its answers can be wrong or incomplete: the UI shows them
+  next to the model's own reasons and a human decides. Without a key every other feature works. The chat agent's SQL tool is
+  guarded in code; a deployment should also connect it with a read-only database role.
+* **Onboarding demo is not independent evidence.** The `LAB` demo rows are derived from stored development records
+  (attach precision 0.997, recall 1.000 on 400 rows), so it proves the path works, not how accurate it is on a real fifth
+  source. A proposed mapping must be reviewed; ambiguous day/month dates and unclear member-number masking are flagged
+  rather than guessed.
+* **Review queue ties.** The isotonic calibration is a step function, so many queued pairs share one score (for example 0.488)
+  and their order within a tie is arbitrary.
+* **Privacy.** Records contain personal data fields. Everything here is synthetic, and so is everything the AI layer sends to
+  the external API. A real deployment needs access control, audit of reads and encryption at rest, which this prototype does
+  not provide, and must either de-identify what is sent to a language-model API or run under an agreement that allows it (for
+  example a business associate agreement for health data).

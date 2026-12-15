@@ -1,6 +1,6 @@
 # Data model
 
-Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `0003_matching.sql`.
+Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `0003_matching.sql`, `0004_assistant.sql`. The matching pipeline never reads the two assistant tables.
 
 | Table | Purpose | Key constraints |
 |---|---|---|
@@ -12,6 +12,8 @@ Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `
 | `candidate_pair` | Pairs proposed by blocking, with `passes` bit mask, model score and model version | `CHECK (record_a < record_b)`, unique pair |
 | `model_version` | Trained model, thresholds, metrics | one active version (unique partial index) |
 | `review_decision` | A reviewer's verdict (same / different / unsure) with name, note and time | foreign keys to both records |
+| `assistant_suggestion` | A language-model second opinion on a pair (verdict, confidence, rationale, evidence, tokens), origin `copilot`, `agent` or `experiment`, and whether it saw the model score | `CHECK (record_a < record_b)`, verdict and confidence enumerations; never changes an entity |
+| `doc_chunk` | Heading-sized chunks of the repository documentation for retrieval, with a generated weighted `tsvector` | `UNIQUE (path, position)`; GIN indexes on the `tsvector` and on the body (trigram) |
 
 `source_record` also holds generated columns that blocking uses: `birth_year`, `birth_md`, `family_dm` and
 `given_dm` (double metaphone), `name_key`, `member_suffix4`, `given_initial`, `family_initial`.

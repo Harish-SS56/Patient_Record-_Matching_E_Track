@@ -11,9 +11,20 @@ of household), `dev` and `test` from `data/truth/split.csv`. Training fits on `t
 |---|---|
 | `results_dev.json`, `error_analysis_dev.md` | headline numbers, blocking recall, error taxonomy, worst mistakes |
 | `ablations.md`, `ablations.json` | model comparison, feature-group ablations, calibration, blocking, clustering |
+| `robustness.md`, `robustness.json`, `robustness/` | the same methods on data generated with 1.5x, 2x and 3x the noise and with more look-alikes; shipped model against a model retrained on that data |
+| `llm_adjudication.md`, `llm_adjudication.json` | does a language-model second opinion help on the pairs the model is unsure about? (dev partition, against ground truth) |
 | `../data-model/query_plans.md` | EXPLAIN ANALYZE before and after the indexes |
 
-Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage experiments`, `python -m linkage explain`.
+Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage experiments`, `python -m linkage explain`,
+`python -m linkage robustness`, `python -m linkage assistant-eval`.
+
+**Uncertainty.** Every headline number in `results_dev.json` has a 95% interval from a bootstrap that resamples households
+(pairs inside a household are not independent): model + clustering F1 0.9982 [0.9975, 0.9989], E1 0.9637 [0.9592, 0.9677],
+E0 0.7328 [0.7233, 0.7417]. The evaluation also writes the precision-recall curve, the calibration (reliability) curve and the
+review-workload curve (how much F1 a reviewer buys per pair reviewed) that the Metrics page draws.
+
+**Robustness in one line.** At three times the noise the model's F1 is 0.984, the rules' 0.886 and exact match's 0.386; blocking
+recall drops from 99.4% to 93.2%, which is what limits the model (`robustness.md`).
 
 **Baselines.** E0 exact match on given name + family name + date of birth; E1 hand-weighted similarity rules with a tuned
 threshold. The model has to beat both on the same partition with the same metric.

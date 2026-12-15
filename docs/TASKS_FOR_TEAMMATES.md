@@ -12,6 +12,15 @@ request, and ask for a review before merging into `main`.
 * If an AI tool (for example Antigravity) writes code for you, read it before you commit it, and note in `AI_USAGE.md` one
   place where it was wrong or needed fixing.
 
+## Status (updated 2026-12-15)
+
+| Card | Status |
+|---|---|
+| T1 nickname table, T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
+| T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant); remaining polish is optional |
+| T2, T4, T6, T7, T9, T10 | open |
+| New, optional | read `docs/assistant.md` and try three questions on the Assistant tab; write down one answer that was wrong or unhelpful in `AI_USAGE.md` |
+
 ## Task cards
 
 ### T1. Extend the nickname and spelling-variant table (30 to 45 min, no database needed)
