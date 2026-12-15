@@ -16,7 +16,8 @@ request, and ask for a review before merging into `main`.
 
 | Card | Status |
 |---|---|
-| T1 nickname table, T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
+| T1 nickname table | done by Vidya Sravani, merged (PR #3): 283 more name variants. Dev F1 is unchanged (0.9982, blocking recall 0.9939); it also fixed a duplicate `stephanie` key that had dropped "steph" and "stephie" |
+| T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
 | T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant); remaining polish is optional |
 | T9 demo script | a first version is in `docs/demo_script.md`; whoever presents should rehearse it once and fix what does not match the screen |
 | T2, T4, T6, T7, T10 | open |
