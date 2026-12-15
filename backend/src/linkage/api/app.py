@@ -6,6 +6,7 @@ static files and served from this same process when frontend/dist exists.
 from __future__ import annotations
 
 import json
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -17,11 +18,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, config, db, incremental, matcher, training
+from ..assistant import docs_index
 from .. import features as F
 from ..blocking import PASS_BITS
+from .. import review as review_queue_sql
 from ..model import PairModel
 from ..normalize import normalise_input
 from ..reasons import top_reasons
+from . import assistant as assistant_routes
+from .deps import get_conn, need_model
 from .schemas import (DecisionIn, EntityMatch, LinkResponse, MatchRequest, MatchResponse, RecordIn, RecordMatch,
                       RecordView, Reason, ReviewItem, ReviewQueue)
 
@@ -69,6 +74,15 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
                                         "created_at": row[3].isoformat()}
         except psycopg.Error:
             pass                                    # /health reports the database problem
+        if model_dir is None:                       # real start-up (tests pass their own model_dir)
+            try:
+                with db.connect(app.state.database_url, autocommit=True) as conn:
+                    docs_index.sync(conn)           # the assistant answers questions from the project docs
+            except (psycopg.Error, OSError):
+                pass
+            if config.assistant_enabled():
+                threading.Thread(target=assistant_routes.warm_up, args=(app.state.database_url, app.state.model),
+                                 daemon=True).start()
         yield
 
     app = FastAPI(
@@ -79,16 +93,6 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
     )
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
-
-    def get_conn(request: Request):
-        # autocommit: every write path opens its own explicit conn.transaction()
-        with db.connect(request.app.state.database_url, autocommit=True) as conn:
-            yield conn
-
-    def need_model(request: Request) -> PairModel:
-        if request.app.state.model is None:
-            raise HTTPException(503, "no active model: run `python -m linkage train` and restart")
-        return request.app.state.model
 
     # ---- operations -------------------------------------------------------------------------------------
     @app.get("/health", tags=["ops"])
@@ -176,19 +180,11 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
              summary="Uncertain pairs, most uncertain first, that nobody has decided yet")
     def review_queue(request: Request, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
                      conn: psycopg.Connection = Depends(get_conn), model: PairModel = Depends(need_model)):
-        mv = request.app.state.model_version_id
-        low = model.thresholds.get("t_review_low", 0.1)
-        high = model.thresholds.get("t_review_high", 0.9)
-        where = ("p.model_version_id = %(mv)s AND p.score >= %(low)s AND p.score < %(high)s AND NOT EXISTS "
-                 "(SELECT 1 FROM review_decision d WHERE d.record_a = p.record_a AND d.record_b = p.record_b)")
-        params = {"mv": mv, "low": low, "high": high, "limit": limit, "offset": offset}
-        total = conn.execute(f"SELECT count(*) FROM candidate_pair p WHERE {where}", params).fetchone()[0]
-        pairs = conn.execute(
-            f"SELECT p.record_a, p.record_b, p.score FROM candidate_pair p WHERE {where} "
-            "ORDER BY abs(p.score - 0.5), p.record_a, p.record_b LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
+        total, pairs = review_queue_sql.queue_pairs(conn, request.app.state.model_version_id, model.thresholds, limit, offset)
         ids = sorted({i for a, b, _ in pairs for i in (a, b)})
         views = _views(conn, ids)
         items = []
+        suggestions = assistant_routes.cached_suggestions(conn, [(a, b) for a, b, _ in pairs], request.app.state.model_version_id)
         if pairs:
             R = F.Records.load(conn, ids=ids)
             X = F.pair_features(R, [a for a, _, _ in pairs], [b for _, b, _ in pairs], model.stats)
@@ -196,7 +192,7 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
             for (a, b, s), xr, cr in zip(pairs, X, contrib):
                 ea, eb = views[a].entity_id, views[b].entity_id
                 items.append(ReviewItem(record_a=views[a], record_b=views[b], score=round(s, 4),
-                                        same_entity=ea is not None and ea == eb,
+                                        same_entity=ea is not None and ea == eb, suggestion=suggestions.get((a, b)),
                                         reasons=[Reason(**r) for r in top_reasons(model.feature_names, xr, cr, k=6)]))
         return ReviewQueue(total=total, items=items)
 
@@ -210,13 +206,20 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
             raise HTTPException(404, "one of the records does not exist") from exc
 
     # ---- metrics ----------------------------------------------------------------------------------------
-    @app.get("/v1/metrics", tags=["ops"], summary="Evaluation results of the active model (dev partition)")
+    @app.get("/v1/metrics", tags=["ops"], summary="Evaluation results: dev report with curves, robustness study, AI experiment")
     def metrics(request: Request):
-        path = config.DOCS_DIR / "evaluation" / "results_dev.json"
-        report = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        def read(name: str):
+            path = config.DOCS_DIR / "evaluation" / name
+            return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+        report = read("results_dev.json")
+        if report and "error_analysis" in report:      # the example pairs are for the markdown report, not the charts
+            report["error_analysis"] = {k: v for k, v in report["error_analysis"].items() if not k.endswith("_examples")}
         model = request.app.state.model
         return {"model": request.app.state.model_info, "model_metrics": model.metrics if model else None,
-                "dev_report": {k: v for k, v in (report or {}).items() if k != "error_analysis"} or None}
+                "dev_report": report, "robustness": read("robustness.json"), "ai_experiment": read("llm_adjudication.json")}
+
+    app.include_router(assistant_routes.router)
 
     if config.FRONTEND_DIST.exists():
         app.mount("/", StaticFiles(directory=config.FRONTEND_DIST, html=True), name="ui")

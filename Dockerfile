@@ -19,6 +19,8 @@ RUN pip install -r backend/requirements.txt
 COPY backend/ backend/
 RUN pip install --no-deps -e backend
 COPY docs/ docs/
+# the assistant answers questions from the project documentation
+COPY README.md DATA.md AI_USAGE.md ./
 COPY --from=ui /ui/dist frontend/dist
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \

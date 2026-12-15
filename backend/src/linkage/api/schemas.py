@@ -121,12 +121,38 @@ class DecisionIn(BaseModel):
         return self
 
 
+class Suggestion(BaseModel):
+    """A language-model second opinion on a pair. Advisory: only a human decision changes entities."""
+    verdict: Literal["same", "different", "unsure"]
+    confidence: Literal["low", "medium", "high"]
+    rationale: str
+    evidence_for: list[str] = []
+    evidence_against: list[str] = []
+    check_next: str | None = None
+    cached: bool = False
+    llm_model: str | None = None
+    model_score: float | None = None
+    created_at: str | None = None
+
+
 class ReviewItem(BaseModel):
     record_a: RecordView
     record_b: RecordView
     score: float
     same_entity: bool
     reasons: list[Reason]
+    suggestion: Suggestion | None = None
+
+
+class PairExplanation(BaseModel):
+    record_a: RecordView
+    record_b: RecordView
+    score: float = Field(ge=0, le=1)
+    decision: Literal["match", "review", "no_match"]
+    same_entity: bool
+    reasons: list[Reason]
+    human_decision: dict | None = None
+    suggestion: Suggestion | None = None
 
 
 class ReviewQueue(BaseModel):
