@@ -182,6 +182,104 @@ def cmd_assistant_eval(args) -> int:
     return 0
 
 
+def cmd_onboard_source(args) -> int:
+    from pathlib import Path
+
+    from . import onboarding
+    from .sources.declarative import SourceSpec, save_spec
+
+    path = Path(args.file)
+    if not path.exists():
+        print(f"no such file: {path}")
+        return 2
+    if args.spec:
+        spec = SourceSpec.model_validate_json(Path(args.spec).read_text(encoding="utf-8"))
+        report, how = onboarding.check(spec, path), f"spec file {args.spec}"
+    else:
+        spec, report, how = onboarding.propose(path, args.code.upper(), description=args.description, use_llm=not args.no_llm,
+                                               sample_values=args.sample_values)
+    print(onboarding.render(spec, report, how))
+    if not args.write:
+        print("\nDry run: nothing was saved. Add --write to save the spec and register the source.")
+        return 0 if report["ok"] else 1
+    if not report["ok"]:
+        return 1
+    with db.connect(autocommit=True) as conn:
+        sid = onboarding.register(conn, spec)
+    print(f"\nsaved {save_spec(spec)} and registered source_system id {sid}. Put {spec.filename} in the data directory, then:")
+    print(f"  python -m linkage link-source {spec.code}")
+    return 0
+
+
+def cmd_link_source(args) -> int:
+    from collections import Counter
+    from pathlib import Path
+
+    from . import config, incremental, training
+    from .normalize import normalise
+    from .sources import ADAPTERS
+
+    code = args.code.upper()
+    if code not in ADAPTERS:
+        print(f"unknown source {code}; onboard it first (python -m linkage onboard-source)")
+        return 2
+    directory = Path(args.dir) if args.dir else config.DATA_DIR
+    adapter = ADAPTERS[code]
+    expected: dict[str, tuple[str, str]] = {}
+    if args.expect:
+        import csv
+        with open(args.expect, newline="", encoding="utf-8") as fh:
+            expected = {r["key"]: (r["derived_from_source"], r["derived_from_key"]) for r in csv.DictReader(fh)}
+    counts: Counter = Counter()
+    outcome: Counter = Counter()
+    with db.connect(autocommit=True) as conn:
+        model = training.load_active_model(conn)
+        mv = conn.execute("SELECT model_version_id FROM model_version WHERE is_active").fetchone()[0]
+        ids = {c: s for c, s in conn.execute("SELECT code, source_system_id FROM source_system")}
+        if code not in ids:
+            print(f"{code} is not registered in source_system; run onboard-source --write")
+            return 2
+        for n, staged in enumerate(adapter.read(directory), 1):
+            if args.limit and n > args.limit:
+                break
+            rec = normalise(staged, code)
+            res = incremental.link_record(conn, model, rec, batch=args.batch, model_version_id=mv)
+            counts[res["action"]] += 1
+            if res["needs_review"]:
+                counts["needs_review"] += 1
+            if rec.source_record_key in expected:
+                src, key = expected[rec.source_record_key]
+                if key:
+                    want = conn.execute(
+                        "SELECT l.entity_id FROM source_record r JOIN source_system s USING (source_system_id) "
+                        "JOIN record_entity_link l ON l.record_id = r.record_id AND l.is_current "
+                        "WHERE s.code = %s AND r.source_record_key = %s", (src, key)).fetchone()
+                    attached = res["action"] == "attached"
+                    outcome["should_attach"] += 1
+                    if attached and want and res["entity_id"] == want[0]:
+                        outcome["attached_correctly"] += 1
+                    elif attached:
+                        outcome["attached_wrongly"] += 1
+                    else:
+                        outcome["missed"] += 1
+                else:
+                    outcome["new_person"] += 1
+                    if res["action"] == "attached":
+                        outcome["wrongly_attached_new_person"] += 1
+            if n % 100 == 0:
+                print(f"  {n} records linked", flush=True)
+    print(f"linked {sum(counts[k] for k in ('attached', 'new_entity', 'new_entity_review', 'review'))} records from {code}: "
+          + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+    if outcome:
+        sa = outcome["should_attach"]
+        wrong = outcome["attached_wrongly"] + outcome["wrongly_attached_new_person"]
+        right = outcome["attached_correctly"]
+        print(f"against the known origin of each row: {sa} rows describe people already in the system, {outcome['new_person']} are new people")
+        print(f"  attached to the right entity {right}, to a wrong one {wrong}, left as a new entity (needs review or missed) {outcome['missed']}")
+        print(f"  attach precision {right / max(1, right + wrong):.3f}, recall {right / max(1, sa):.3f}")
+    return 0
+
+
 def cmd_mcp(args) -> int:
     from . import mcp_server
 
@@ -258,6 +356,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--partition", default="dev", choices=["train", "calib", "dev"])
     s.add_argument("--workers", type=int, default=8)
     s.set_defaults(func=cmd_assistant_eval)
+
+    s = sub.add_parser("onboard-source", help="profile a new source file, propose and check a mapping, optionally register it")
+    s.add_argument("file", help="the source file (CSV-like)")
+    s.add_argument("--code", default="NEW", help="source code, upper case, e.g. LAB")
+    s.add_argument("--description", default="")
+    s.add_argument("--spec", help="use this reviewed spec JSON instead of proposing one")
+    s.add_argument("--no-llm", action="store_true", help="heuristics only; nothing leaves the machine")
+    s.add_argument("--sample-values", type=int, default=5, help="sample values per column shown to the language model (0 = headers only)")
+    s.add_argument("--write", action="store_true", help="save backend/sources.d/<CODE>.json and register the source (default: dry run)")
+    s.set_defaults(func=cmd_onboard_source)
+
+    s = sub.add_parser("link-source", help="link a late batch from a registered source through the incremental linker")
+    s.add_argument("code")
+    s.add_argument("--dir", help="directory containing the source file (default: DATA_DIR)")
+    s.add_argument("--batch", default="late")
+    s.add_argument("--limit", type=int)
+    s.add_argument("--expect", help="CSV (key, derived_from_source, derived_from_key) to score the linking against")
+    s.set_defaults(func=cmd_link_source)
 
     s = sub.add_parser("mcp", help="run the MCP server (stdio) that exposes the assistant's tools to MCP clients")
     s.set_defaults(func=cmd_mcp)

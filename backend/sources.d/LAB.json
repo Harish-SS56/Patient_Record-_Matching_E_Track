@@ -1,0 +1,38 @@
+{
+  "code": "LAB",
+  "description": "Laboratory results feed (demo fifth source)",
+  "filename": "lab.csv",
+  "delimiter": ";",
+  "encoding": "utf-8",
+  "key_column": "PATIENT_REF",
+  "name_layout": "first_last",
+  "given_column": null,
+  "family_column": null,
+  "middle_column": null,
+  "full_name_column": "PATIENT_NAME",
+  "dob_column": "BIRTH",
+  "dob_format": "%d.%m.%Y",
+  "sex_column": "SEX_CODE",
+  "sex_values": [
+    {
+      "raw": "2",
+      "value": "F"
+    },
+    {
+      "raw": "1",
+      "value": "M"
+    }
+  ],
+  "phone_column": "TEL",
+  "address_layout": "one_line",
+  "street_column": null,
+  "city_column": null,
+  "state_column": null,
+  "postal_column": null,
+  "address_column": "ADDRESS_LINE",
+  "member_column": "INS_REF",
+  "member_keep": "suffix",
+  "record_date_column": "COLLECTED",
+  "record_date_format": "%Y/%m/%d",
+  "notes": "Member column 'INS_REF' is masked at the start; treated as the last digits."
+}

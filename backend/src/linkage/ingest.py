@@ -26,8 +26,16 @@ def _row(rec: NormalisedRecord, sid: int, batch: str, partition: str | None) -> 
             rec.member_prefix, rec.member_suffix, json.dumps(rec.raw, default=str))
 
 
+BUILTIN = ("HOSP", "CLINIC", "PHARM", "CLAIMS")
+
+
+def default_sources(data_dir: Path) -> list[str]:
+    """The four built-in sources always (a missing file is an error); onboarded sources only when their file is present."""
+    return [c for c, a in ADAPTERS.items() if c in BUILTIN or (Path(data_dir) / a.filename).exists()]
+
+
 def iter_normalised(data_dir: Path, sources: Iterable[str] | None = None):
-    for code in sources or ADAPTERS:
+    for code in sources or default_sources(data_dir):
         for staged in ADAPTERS[code].read(data_dir):
             yield normalise(staged, code)
 

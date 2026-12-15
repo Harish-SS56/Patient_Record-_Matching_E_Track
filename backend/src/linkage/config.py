@@ -25,6 +25,7 @@ def database_url() -> str:
     return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
+SOURCES_DIR = Path(os.environ.get("SOURCES_DIR", BACKEND_DIR / "sources.d"))   # declarative source specs (JSON)
 MIGRATIONS_DIR = Path(os.environ.get("MIGRATIONS_DIR", BACKEND_DIR / "db" / "migrations"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", REPO_ROOT / "data"))
 ARTIFACT_DIR = Path(os.environ.get("ARTIFACT_DIR", BACKEND_DIR / "models"))
