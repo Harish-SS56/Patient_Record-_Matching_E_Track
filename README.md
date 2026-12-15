@@ -3,7 +3,7 @@
 Value Health AI/ML Hackathon 2027. Decide which records across several source systems describe the same person, link
 them into entities, keep the links explainable, and let a reviewer fix the uncertain ones.
 
-* **Matching:** multi-pass blocking in indexed SQL (99.4% recall of true pairs, reduction ratio 0.9998), 40 pair features,
+* **Matching:** multi-pass blocking in indexed SQL (99.8% recall of true pairs, reduction ratio 0.9998), 40 pair features,
   LightGBM with monotone constraints and isotonic calibration, consistent clustering (average linkage inside components,
   human verdicts as constraints).
 * **Service:** FastAPI with `/v1/match`, incremental linking (`/v1/records`), a review queue with reasons, `/health` and
@@ -18,8 +18,8 @@ them into entities, keep the links explainable, and let a reviewer fix the uncer
   See `docs/assistant.md` and `docs/onboarding.md`.
 
 Development results (dev partition, pairwise): exact match F1 0.733 [0.723, 0.742], hand-tuned rules F1 0.964, model +
-consistent clustering **F1 0.998** [0.9975, 0.9989] (precision 0.999, recall 0.997), 95% intervals from a bootstrap over
-households. On data generated with 3 times the noise the same model scores F1 0.984 (blocking recall is what degrades). On
+consistent clustering **F1 0.9986** [0.9979, 0.9992] (precision 0.9989, recall 0.9983), 95% intervals from a bootstrap over
+households. On data generated with 3 times the noise the same model scores F1 0.9875 (blocking recall, 95.8%, is what degrades). On
 the pairs the model is unsure about, a language-model second opinion is right 87% of the time against 64% for the model's
 own score; it still does not beat leaving them alone when applied automatically, so it only advises. See `docs/evaluation/`.
 
@@ -27,10 +27,10 @@ own score; it still does not beat leaving them alone when applied automatically,
 
 ```
 docker compose up --build        # UI + API on http://localhost:8000, database on localhost:5433
-docker compose exec app python -m linkage ingest --partitions   # 200,000 records, about 12 s
-docker compose exec app python -m linkage block                 # candidate pairs, about 90 s
-docker compose exec app python -m linkage cluster               # entities and links, about 90 s
+docker compose exec app python -m linkage load                  # ingest 200,000 records, block, cluster: about 3.5 minutes
 ```
+
+`load` is `ingest --partitions`, `block` and `cluster` run in turn (each is also a command of its own, see `docs/runbook.md`).
 
 The trained model ships in `backend/models` and is registered automatically on first start. Set `DB_PORT` or `APP_PORT` to
 change the host ports (the database uses 5433 so it does not clash with a local PostgreSQL on 5432).
@@ -47,6 +47,7 @@ python -m linkage mcp                        # MCP server (stdio); .mcp.json at 
 python -m linkage onboard-source FILE --code LAB    # propose and check a mapping for a new source file (dry run)
 python -m linkage robustness                 # evaluate on noisier generated data
 python -m linkage assistant-eval             # measure the copilot against ground truth on dev (needs a key)
+python -m linkage warm-suggestions           # store second opinions for the top of the review queue, once, ahead of a demo (needs a key and credit)
 ```
 
 ## Repository
@@ -74,6 +75,17 @@ python -m linkage assistant-eval             # measure the copilot against groun
 | `docs/runbook.md` | commands, and what to do when a fifth source or a late batch arrives |
 | `docs/demo_script.md` | a 6-minute demo with the number to quote at each step |
 | `docs/limitations.md` | what this does not do |
+
+## Who built what
+
+From the commit history (`git shortlog`), so it can be checked. Most of the system was built by Harish with an AI coding agent
+(`AI_USAGE.md` says what the agent did and where it was wrong); the other two members contributed these pieces.
+
+| Member | Parts |
+|---|---|
+| Harish | everything not listed below: schema and migrations, ingestion and the normaliser, blocking, features, model, clustering and evaluation, the API, the review UI, the AI layer, tests, documentation, the Docker and CI setup |
+| Ankith | the fifth source (TELEHEALTH adapter, its synthetic-data generator `data_generation/synth/kickoff.py`), blocking pass B9 on its health ID, the late-batch runner, review flags for high-score bridge pairs, `docs/api/examples.md` |
+| Vidya Sravani | the nickname and spelling-variant table: 283 additional name variants in `backend/src/linkage/lexicon.py` |
 
 ## Tests
 

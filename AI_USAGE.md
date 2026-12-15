@@ -66,6 +66,24 @@ These were found by running the code, the tests or a browser against it, not by 
 9. **Slow first call.** The first structured-output request for a new schema took about 25 s, later ones 2 to 8 s. The agent
    measured it instead of assuming, and the API now sends one throw-away request at start-up so a reviewer's first click is not slow.
 
+## Where the agent was wrong while merging the teammates' work and improving blocking
+
+1. **A rule written from one example, then measured.** A fix for the "John Smith returns a confident match" case was first
+   going to be a pair-level rule in the batch pipeline too. Measuring on dev showed 97.5% of confident pairs without any strong
+   field are in fact the same person, so the rule would have hurt; it was kept to the online probe and the incremental linker only.
+2. **An evaluation command that overwrote committed reports.** `evaluate` writes into `docs/evaluation/` by default; a run on a
+   scratch noisy dataset replaced the real dev report. Found with `git status` before committing; the file was restored and later
+   runs use `--out-dir`.
+3. **Numbers from a stale database.** The dev database had been loaded before the extra name variants were merged, so a first
+   "before and after" comparison mixed two normaliser versions. The published numbers come from a fresh load of all 200,000
+   records on the final code.
+4. **A claim in a checklist with no document behind it.** The first draft of `docs/submission_checklist.md` said the data-model doc
+   explains why there is no partitioning. A search found no such text. The rationale was then measured (which true pairs a
+   partition key would split) and written into `docs/data-model/schema.md`.
+5. **A test that asserted the wrong equality.** The first test for the new pass compared the online and batch pass masks for
+   equality; the online matcher also sets the trigram-rescue bit that batch only sets for records nothing else reached. The test
+   now asserts the pair is proposed for the same reason (the pass's own bit), which is the property that matters.
+
 ## The product uses a language model
 
 Separate from the coding agent above, the running system can call Anthropic's Claude models through the API

@@ -19,15 +19,18 @@ of household), `dev` and `test` from `data/truth/split.csv`. Training fits on `t
 Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage experiments`, `python -m linkage explain`,
 `python -m linkage robustness`, `python -m linkage assistant-eval`.
 
-**Which report was generated when.** `results_dev.json` and `error_analysis_dev.md` were regenerated on the final code (after the extra name variants and the fifth-source blocking pass were merged; the model, thresholds and every headline number are the same to four decimals). `ablations.*`, `robustness.*` and `llm_adjudication.*` were generated just before that merge; rerunning them would change candidate-pair counts by a handful and nothing at the precision quoted in the text.
+**Which report was generated when.** The dev report (`results_dev.json`, `error_analysis_dev.md`), `ablations.*` and `robustness.*` were regenerated from a fresh load of all 200,000 records on the final blocking (passes B1 to B11), with the shipped model unchanged. Not regenerated, and said so where they are used:
+* `results_test.json`, `error_analysis_test.md` and the test columns below were produced before passes B10 and B11 existed. The sealed test partition was deliberately not scored again for them; regenerate it once, at the final commit (`predict` and `evaluate --final`, see `docs/runbook.md`).
+* `llm_adjudication.*` (the language-model experiment on the 163 pairs in the dev review band) was measured on the earlier candidate set and has not been repeated, because the API credit ran out partway through (the Opus-informed row is incomplete). With B10 and B11 the band holds somewhat different pairs. The structure of the finding does not depend on it; the exact figures do.
 
 **Uncertainty.** Every headline number in `results_dev.json` has a 95% interval from a bootstrap that resamples households
-(pairs inside a household are not independent): model + clustering F1 0.9982 [0.9975, 0.9989], E1 0.9637 [0.9592, 0.9677],
+(pairs inside a household are not independent): model + clustering F1 0.9986 [0.9979, 0.9992], E1 0.9637 [0.9592, 0.9677],
 E0 0.7328 [0.7233, 0.7417]. The evaluation also writes the precision-recall curve, the calibration (reliability) curve and the
 review-workload curve (how much F1 a reviewer buys per pair reviewed) that the Metrics page draws.
 
-**Robustness in one line.** At three times the noise the model's F1 is 0.984, the rules' 0.886 and exact match's 0.386; blocking
-recall drops from 99.4% to 93.2%, which is what limits the model (`robustness.md`).
+**Robustness in one line.** At three times the noise the model's F1 is 0.9875, the rules' 0.887 and exact match's 0.386; blocking
+recall drops from 99.8% to 95.8%, which is what limits the model (`robustness.md`). Two extra blocking passes (B10, B11) lifted that
+from 93.2% and the F1 from 0.984; `blocking_passes.md` has the measurements behind them.
 
 **Baselines.** E0 exact match on given name + family name + date of birth; E1 hand-weighted similarity rules with a tuned
 threshold. The model has to beat both on the same partition with the same metric.
@@ -36,13 +39,15 @@ threshold. The model has to beat both on the same partition with the same metric
 
 The test partition was scored once, after the model, thresholds and blocking were fixed (`python -m linkage evaluate --partition test --final`). Changing the model after this point would make the test numbers a tuning set, so they should be regenerated only for a model that has not been tuned against them.
 
+**The two column groups come from different code versions.** The dev column is the current code (blocking passes B1 to B11). The test columns were produced at commit `7658acf`, before B10 and B11 were added, and the test partition has not been scored since: B10 and B11 were designed and chosen on dev and on freshly generated noisy datasets, never on test, and scoring test again just to refresh a table would spend its sealed status. Before B10 and B11 the dev numbers were F1 0.9982 and blocking recall 0.9939, which is what the test columns should be compared with.
+
 | method | dev F1 | test F1 | test precision | test recall |
 |---|---|---|---|---|
 | E0 exact match | 0.7328 | 0.7271 | 1.0000 | 0.5713 |
 | E1 rules | 0.9637 | 0.9659 | 0.9759 | 0.9561 |
-| Model, connected components | 0.9955 | 0.9955 | 0.9926 | 0.9985 |
-| Model + consistent clustering (shipped) | 0.9982 | 0.9982 | 0.9990 | 0.9974 |
-| blocking recall | 0.9939 | 0.9946 | | |
+| Model, connected components | 0.9948 | 0.9955 | 0.9926 | 0.9985 |
+| Model + consistent clustering (shipped) | **0.9986** | 0.9982 | 0.9990 | 0.9974 |
+| blocking recall | 0.9976 | 0.9946 | | |
 
 ## Online latency
 

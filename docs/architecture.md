@@ -9,7 +9,7 @@ and never changes an entity.
                                                     │
                     ┌───────────────────────────────┘
                     ▼
-        blocking (8 SQL passes, indexed) ──► candidate_pair
+        blocking (11 SQL passes, indexed) ──► candidate_pair
                     │
                     ▼
         40 pair features ──► LightGBM ──► isotonic calibration ──► score in [0, 1]
@@ -38,7 +38,7 @@ and never changes an entity.
 | PostgreSQL is the only store | The brief grades schema, constraints, indexes and query plans. Blocking is expressed as indexed SQL, which is also what makes the online lookup fast (see `data-model/query_plans.md`). |
 | `source_record` is insert-only (trigger rejects UPDATE/DELETE) | Raw evidence never changes. Everything derived (entities, links, scores) can be recomputed or corrected, and `link_history` keeps every change. |
 | Source adapters, one `normalise()` | A new source is one small module that maps its columns to staged fields (see `runbook.md`, "Adding a fifth source"). Cleaning shared by all sources lives in one place and is unit-tested. |
-| Multi-pass blocking (B1 to B8) | No single key survives all the noise types. The union reaches 99.4% recall on dev with a reduction ratio of 0.9998. Each pass exists because a measured group of missed pairs needed it (`evaluation/ablations.md`). |
+| Multi-pass blocking (B1 to B11) | No single key survives all the noise types. The union reaches 99.8% recall on dev with a reduction ratio of 0.9998. Each pass exists because a measured group of missed pairs needed it (`evaluation/ablations.md`); the last two, which pair an exact birth date or postal code with a loose name match, were added after measuring what is missed under three times the noise (`evaluation/blocking_passes.md`). |
 | Gradient-boosted trees on hand-built pair features | Features carry the domain knowledge (nickname table, phonetic equality, swapped day and month, name frequency); trees handle missing values natively and capture interactions. Monotone constraints stop the model from learning absurd rules such as "a different phone makes a match more likely". |
 | Isotonic calibration on a separate partition | The score is used as a probability by thresholds, the review band and the UI, so it has to behave like one. |
 | Consistent clustering instead of transitive closure | Chaining A-B and B-C into one entity merges different people through a bridge record. Components with 3 or more records are re-checked with average linkage (UPGMA) using all pairwise scores. |

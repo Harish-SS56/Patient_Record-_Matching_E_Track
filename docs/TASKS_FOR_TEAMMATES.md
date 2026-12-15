@@ -23,8 +23,9 @@ request, and ask for a review before merging into `main`.
 | T4 sample requests | done by Ankith, merged: `docs/api/examples.md` (8 requests, one clearly wrong result called out) |
 | Fifth source + late batch (the brief's expected on-the-day change) | done by Ankith, merged: TELEHEALTH source with an ABHA health ID, blocking pass B9, `late-batch` command, flagged review pairs (migration `0005`) |
 | T2 street abbreviations | Ankith's table was measured: dev F1 unchanged (0.9982), so it was not merged; it changes address normalisation after the model was trained. Safe to revisit with a retrain |
-| T6 frontend tests | not merged: the tests were written for the discarded UI. A new set for the current components is still open |
-| T7, T10 | open |
+| T6 frontend tests | the tests written for the discarded UI were not merged; a new set for the current components is in (`frontend/src/**/*.test.*`, 27 tests, run by `npm test` and in CI) |
+| T7 data quality in DATA.md | done: measured tables with the SQL that reproduces them ("Measured after normalisation") |
+| T10 submission checklist | done: `docs/submission_checklist.md`, with what is still open for a person |
 | New, optional | read `docs/assistant.md` and try three questions on the Assistant tab; write down one answer that was wrong or unhelpful in `AI_USAGE.md` |
 
 ## Task cards

@@ -1,0 +1,54 @@
+# Submission checklist
+
+The brief's "Submission requirements" (ten items) and its "Production-grade expectations" checked against this repository.
+Status as of 2026-12-15; rerun the commands in the last column before the freeze. **Open** items need a person, not code.
+
+## The ten submission requirements
+
+| # | Requirement | Status | How to check / what is left |
+|---|---|---|---|
+| 1 | Repository created from the starter template by 10:15, link submitted in the team form | **Open (person)** | This repository was created by the team, not from the organisers' template. Confirm on the day whether the template is mandatory and, if so, copy the template's files in. Submit the link in the form. |
+| 2 | Commits from every member, each from their own GitHub account, throughout the day | **Partly** | `git shortlog -sne` lists three authors (Harish ss, Ankith, sravani). One member has a single commit; everyone should commit real work in their own words. Commit history is read when individuals are shortlisted. |
+| 3 | Predictions file for the sealed test set, one entity ID per record, in the template format | **Open** | Not committed. Generate it once, at the final commit: `python -m linkage block --partition test && python -m linkage predict --partition test --final` writes `predictions/test_predictions.csv`; commit it. Check the column names against the template. Last scored on the rehearsal test partition before blocking passes B10 and B11 existed (`evaluation/README.md`). |
+| 4 | Data and database scripts, runnable from the README with one command | **Done** | `data_generation/` (generator and split script with seed), `backend/db/migrations/` (schema and indexes), `python -m linkage load` (migrate, ingest, block, cluster). Fresh-clone check: `docker compose up --build` then `docker compose exec app python -m linkage load`. |
+| 5 | docs/ folder: architecture, data model, API reference, evaluation and error analysis, runbook, known limitations, linked from the README | **Done** | `docs/architecture.md`, `docs/data-model/`, `docs/api.md` and `docs/api/`, `docs/evaluation/`, `docs/runbook.md`, `docs/limitations.md`; the README has a table of them. AI-written docs were checked against the code (see `AI_USAGE.md`), and numbers in them come from `docs/evaluation/*.json`. |
+| 6 | Production basics: pinned dependencies, `.env.example` without secrets, automated tests, health and version endpoints | **Done** | `backend/requirements.txt` (pinned), `frontend/package-lock.json`, `.env.example`, `python -m pytest backend/tests -q` and `cd frontend && npm test`, `GET /health` and `GET /version` (commit SHA and model version). Run `git log -p -S"sk-ant" --all` and look for `neon.tech` to confirm no secret was ever committed. |
+| 7 | Deployed URL (optional) | **Not done** | No hosted deployment. The Docker setup runs locally; a free tier deployment was not attempted. |
+| 8 | README.md: approach, deployed URL, how to run, results on the dev set, known limitations, schema and index rationale with query plans, which member built which part | **Done** | All present; "Who built what" is in the README and is taken from the commit history. |
+| 9 | AI_USAGE.md: which AI tools were used and 3 places where the agent was wrong and how the team caught it | **Partly** | The file has the sections and more than three examples. It names the coding agent only generically: **add the tool's actual name** (the brief asks which tools). |
+| 10 | DATA.md: data source and licence (or generation method), size, fields, known gaps, how the sealed test set was split | **Done** | `DATA.md`, including measured data quality per source. |
+
+## Production-grade expectations (the brief's "core" list)
+
+| Expectation | Status | Evidence |
+|---|---|---|
+| Validate inputs, handle messy or missing data and failures with clear errors, log decisions, parameterised queries only | Done | Pydantic request models, `normalise()` treats placeholders as missing, 503 with a readable message when the language model is unavailable, bound parameters everywhere (`docs/data-model/schema.md`, "Parameterised SQL"); link decisions are written to `link_history`. |
+| No keys or passwords in the repo or its history; configuration from environment variables with a committed `.env.example` | Done | `.env` is git-ignored and in `.dockerignore`. Rotate the Anthropic key and any shared database password after the event. |
+| Pinned dependencies and one documented command to set up and run on a fresh clone | Done | `docker compose up --build`, then `docker compose exec app python -m linkage load`; `docs/runbook.md` for a local PostgreSQL. |
+| Automated tests for the core logic and a smoke test of the API | Done | `backend/tests/` (matching rules, blocking, clustering, incremental linking, API smoke tests) and `frontend/src/**/*.test.*`. CI runs both. |
+| Documented endpoints (OpenAPI), a health endpoint and a version endpoint | Done | `docs/api/openapi.json`, `/docs`, `/health`, `/version`. |
+| README plus docs/ covering architecture, data model with index and partition rationale, API, evaluation and error analysis, runbook, known limitations; docs must match the code | Done | See item 5. `docs/data-model/schema.md` explains every index and why there is no partitioning. |
+| Stretch: Dockerfile and compose, GitHub Actions running tests on every push | Done | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`. The brief says "lint and tests"; there is no linter step yet. |
+| Stretch: deployed URL | Not done | See item 7. |
+
+## Data rules
+
+| Rule | Status | Evidence |
+|---|---|---|
+| Synthetic or public data only | Done | Seeded generator; `DATA.md`. Only synthetic records are ever sent to the language-model API. |
+| Seal the test set first; commit the split script and seed; never tune on it | Done, with one caveat | `data_generation/synth/split.py`, seed in `DATA.md`; the sealed partition is read only with `--final`. The rehearsal test partition was scored once. Passes B10 and B11 were added after that; they were chosen on dev and noisy generated data, and the test numbers were deliberately not refreshed (`evaluation/README.md`). |
+| Documented, messy, realistic data | Done | Noise tags, look-alikes, correlated "sloppy" records; its limits are in `DATA.md` and `docs/limitations.md`. |
+
+## What the brief says is expected on the day
+
+* A **fifth source with a different format and one extra field**, and a **late batch** linked without a re-run: both were
+  prepared and rehearsed (`TELEHEALTH`, `python -m linkage late-batch`, `docs/runbook.md`).
+* **One data-layer change** (a new field to store or a new query pattern): the fifth source's health ID (migration `0005`) and the
+  postal-code index for blocking (`0006`) were each a new migration with no rewrite of existing tables.
+
+## Last-hour list
+
+1. `git pull`, then `python -m pytest backend/tests -q` and `cd frontend && npm test && npm run build`.
+2. Regenerate the predictions file (item 3) and commit it; check `git status` is clean and CI is green.
+3. Read the README top to bottom once on the live repository page; fix anything that no longer matches the screen.
+4. Confirm the last commit on `main` is before 18:00.
