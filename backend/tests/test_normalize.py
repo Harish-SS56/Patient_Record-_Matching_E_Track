@@ -51,8 +51,14 @@ def test_clean_phone(raw, expected):
 def test_clean_street_expands_abbreviations_and_drops_units():
     a = N.clean_street("2359 Anne Motorway")
     b = N.clean_street("2359 ANNE Mtwy.")
-    assert a is not None and a.startswith("2359 anne")
+    assert a == b == "2359 anne mtwy"
     assert N.clean_street("1379 Rachel Spurs #27") == N.clean_street("1379 Rachel Spurs")
+    assert N.clean_street("420 Gandhi Nagar Apt 4B") == N.clean_street("420 Gandhi Ngr")
+    assert N.clean_street("18 MG Marg") == N.clean_street("18 MG Mrg")
+    assert N.clean_street("55 Lakeview Boulevard Suite 200") == N.clean_street("55 Lakeview Blvd.")
+    assert N.clean_street("901 Oak Crossing") == N.clean_street("901 Oak Xing")
+    assert N.clean_street("12 Hilltop Parkway Building 3") == N.clean_street("12 Hilltop Pkwy")
+    assert N.clean_street("77 River View Gardens") == N.clean_street("77 River Vw Gdns")
     assert N.clean_street("UNKNOWN") is None                # HOSP placeholder
 
 

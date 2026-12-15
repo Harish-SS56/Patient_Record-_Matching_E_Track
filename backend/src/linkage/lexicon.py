@@ -234,13 +234,38 @@ def canon_set(name: str | None) -> frozenset[str]:
     return CANON_SETS.get(first, frozenset((first,)))
 
 
-# Street words folded to one short form (USPS style) so "Street" and "St" compare equal.
+# Street words folded to one short form (USPS + Indian address forms) so "Street"/"St" and "Nagar"/"Ngr" compare equal.
 STREET_CANON = {
-    "street": "st", "str": "st", "avenue": "ave", "av": "ave", "road": "rd", "drive": "dr",
-    "lane": "ln", "court": "ct", "circle": "cir", "terrace": "ter", "boulevard": "blvd",
-    "parkway": "pkwy", "place": "pl", "trail": "trl", "square": "sq", "plaza": "plz",
-    "highway": "hwy", "park": "pk", "path": "pth", "apartment": "apt", "suite": "ste",
-    "unit": "unit", "floor": "fl", "north": "n", "south": "s", "east": "e", "west": "w",
+    # Core USPS / front-desk suffixes
+    "street": "st", "str": "st", "avenue": "ave", "av": "ave", "road": "rd", "drive": "dr", "drv": "dr",
+    "lane": "ln", "court": "ct", "crt": "ct", "circle": "cir", "circles": "cirs", "terrace": "ter", "terr": "ter",
+    "boulevard": "blvd", "boul": "blvd", "parkway": "pkwy", "pky": "pkwy", "place": "pl", "trail": "trl",
+    "square": "sq", "sqr": "sq", "squares": "sqs", "plaza": "plz", "plza": "plz", "highway": "hwy", "hiway": "hwy",
+    "park": "pk", "parks": "pk", "path": "pth", "motorway": "mtwy", "mwy": "mtwy", "expressway": "expy",
+    "expwy": "expy", "freeway": "fwy", "frwy": "fwy", "turnpike": "tpke", "tpk": "tpke", "bypass": "byp",
+    "bypa": "byp", "causeway": "cswy", "crossing": "xing", "crss": "xing", "alley": "aly", "stravenue": "stra",
+    "trafficway": "trfy", "skyway": "skwy", "viaduct": "via", "route": "rte", "crescent": "cres",
+    # Frequent Faker/USPS suffixes in data/raw/*
+    "center": "ctr", "centers": "ctrs", "cove": "cv", "coves": "cvs", "extension": "ext", "extn": "ext",
+    "extensions": "exts", "field": "fld", "fields": "flds", "forge": "frg", "forges": "frgs", "fork": "frk",
+    "forks": "frks", "forest": "frst", "garden": "gdn", "gardens": "gdns", "green": "grn", "greens": "grns",
+    "harbor": "hbr", "harbors": "hbrs", "heights": "hts", "hill": "hl", "hills": "hls", "inlet": "inlt",
+    "island": "is", "isl": "is", "islands": "iss", "isls": "iss", "junction": "jct", "knoll": "knl",
+    "lock": "lck", "locks": "lcks", "lodge": "ldg", "manor": "mnr", "manors": "mnrs", "meadow": "mdw",
+    "meadows": "mdws", "mill": "ml", "mills": "mls", "mission": "msn", "mountain": "mtn", "mountains": "mtns",
+    "orchard": "orch", "overpass": "opas", "plain": "pln", "plains": "plns", "point": "pt", "points": "pts",
+    "port": "prt", "ports": "prts", "prairie": "pr", "ranch": "rnch", "rapid": "rpd", "rapids": "rpds",
+    "ridge": "rdg", "ridges": "rdgs", "roads": "rds", "drives": "drs", "shoal": "shl", "shoals": "shls",
+    "shore": "shr", "shores": "shrs", "spring": "spg", "springs": "spgs", "station": "sta", "sttn": "sta",
+    "stream": "strm", "summit": "smt", "trace": "trce", "track": "trak", "tunnel": "tunl", "union": "un",
+    "valley": "vly", "valleys": "vlys", "view": "vw", "views": "vws", "village": "vlg", "villages": "vlgs",
+    "vista": "vis", "brook": "brk", "brooks": "brks", "estates": "ests",
+    # Indian address terms
+    "nagar": "ngr", "ngr": "ngr", "marg": "marg", "mrg": "marg", "zila": "zila", "zilla": "zila",
+    "chowk": "chowk", "ganj": "ganj",
+    # Unit / directional markers
+    "apartment": "apt", "suite": "ste", "unit": "unit", "floor": "fl", "building": "bldg", "room": "rm",
+    "north": "n", "south": "s", "east": "e", "west": "w",
 }
 
 NAME_PLACEHOLDERS = {"unknown", "unk", "na", "n a", "none", "null", "test", "baby", "infant", "patient",
