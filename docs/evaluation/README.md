@@ -29,3 +29,17 @@ The test partition was scored once, after the model, thresholds and blocking wer
 | Model, connected components | 0.9955 | 0.9955 | 0.9926 | 0.9985 |
 | Model + consistent clustering (shipped) | 0.9982 | 0.9982 | 0.9990 | 0.9974 |
 | blocking recall | 0.9939 | 0.9946 | | |
+
+## Online latency
+
+`POST /v1/match` against the full 200,000-record database, measured over real HTTP with 60 calls after a warm-up (five different
+probe records: nickname, surname typo, swapped names, missing date of birth, a stranger). Laptop (Ryzen 7 6800H), PostgreSQL 17
+on the same machine, Windows, one worker, a new database connection per request.
+
+| | median | p95 | max |
+|---|---|---|---|
+| client-observed | 71 ms | 165 ms | 171 ms |
+| server-reported `took_ms` | about 30 ms | | 39 ms |
+
+Between 0 and 205 candidate records were scored per request. The gap between the two rows is connection set-up and HTTP overhead;
+a connection pool would remove most of it and has not been added.
