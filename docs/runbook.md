@@ -55,6 +55,7 @@ passes it through). `GET /v1/assistant/status` and the "AI" pill in the header s
 | `AGENT_MAX_ROUNDS` | `8` | tool rounds per question |
 | `ASSISTANT_RATE_PER_MIN` | `30` | language-model calls per minute, all clients together |
 | `SOURCES_DIR` | `backend/sources.d` | where declarative source specs are stored |
+| `API_TOKEN` | unset | when set, every `/v1` call needs it as `X-API-Key` or `Authorization: Bearer`; `/health`, `/version`, `/docs` and the UI files stay open and the UI asks for the token once per browser session |
 | `READONLY_DATABASE_URL` | unset | connection string of a SELECT-only role (`backend/db/readonly_role.sql`); the SQL tool uses it when set |
 
 MCP: `python -m linkage mcp` (stdio), configured for Claude Code by `.mcp.json`; see `assistant.md`. If a call fails with

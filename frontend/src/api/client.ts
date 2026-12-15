@@ -172,9 +172,23 @@ export class ApiError extends Error {
   }
 }
 
+// An access token is only needed when the server was started with API_TOKEN. It is kept for the browser session, never in the bundle.
+const TOKEN_KEY = "api_token";
+export const authEvents = new EventTarget();
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
+export const setToken = (token: string | null) => (token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY));
+const authHeaders = (): Record<string, string> => {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+const noteAuth = (res: Response) => {
+  if (res.status === 401) authEvents.dispatchEvent(new Event("required"));
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...init });
+  const res = await fetch(path, { headers: { "Content-Type": "application/json", ...authHeaders() }, ...init });
   if (!res.ok) {
+    noteAuth(res);
     let detail = res.statusText;
     try {
       const body = await res.json();
@@ -210,11 +224,12 @@ export const api = {
 export async function chatStream(messages: ChatMessage[], onEvent: (e: ChatEvent) => void, signal?: AbortSignal): Promise<void> {
   const res = await fetch("/v1/assistant/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ messages }),
     signal,
   });
   if (!res.ok || !res.body) {
+    noteAuth(res);
     let detail = res.statusText;
     try {
       const body = await res.json();

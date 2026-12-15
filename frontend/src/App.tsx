@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api/client";
+import TokenGate from "./components/TokenGate";
 import AssistantPage from "./pages/AssistantPage";
 import EntityPage from "./pages/EntityPage";
 import MatchPage from "./pages/MatchPage";
@@ -41,6 +42,7 @@ export default function App() {
               : "…"}
         </p>
       </header>
+      <TokenGate />
       <nav className="mb-5 flex gap-1 border-b border-slate-200" aria-label="Sections">
         {TABS.map((t) => (
           <button

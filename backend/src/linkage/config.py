@@ -25,6 +25,11 @@ def database_url() -> str:
     return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
+def api_token() -> str | None:
+    """Shared access token for /v1/*. Unset (the default) leaves the API open, which is right for a laptop demo only."""
+    return os.environ.get("API_TOKEN") or None
+
+
 def readonly_database_url() -> str | None:
     """Connection string of a database role that can only SELECT (db/readonly_role.sql), or None.
 

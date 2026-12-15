@@ -5,6 +5,7 @@ static files and served from this same process when frontend/dist exists.
 """
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 import time
@@ -15,6 +16,7 @@ from pathlib import Path
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, config, db, incremental, matcher, training
@@ -93,6 +95,19 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
     )
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
+
+    @app.middleware("http")
+    async def require_token(request: Request, call_next):
+        """When API_TOKEN is set every /v1 call needs it (X-API-Key or Authorization: Bearer). /health, /version, /docs and the
+        UI files stay open so a probe and the login screen still work. One shared token, not user accounts: see docs/limitations.md."""
+        token = config.api_token()
+        if token and request.method != "OPTIONS" and request.url.path.startswith("/v1/"):
+            auth = request.headers.get("authorization", "")
+            sent = request.headers.get("x-api-key") or (auth[7:] if auth.lower().startswith("bearer ") else "")
+            if not hmac.compare_digest(sent.encode(), token.encode()):
+                return JSONResponse({"detail": "an access token is required (X-API-Key or Authorization: Bearer)"},
+                                    status_code=401, headers={"WWW-Authenticate": "Bearer"})
+        return await call_next(request)
 
     # ---- operations -------------------------------------------------------------------------------------
     @app.get("/health", tags=["ops"])

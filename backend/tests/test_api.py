@@ -138,3 +138,22 @@ def test_a_name_only_probe_is_never_a_confident_match(client):
     sparse = client.post("/v1/match", json={"record": {"given_name": "Rajesh", "family_name": "Kumar", "sex": "M"}}).json()
     assert sparse["limited_evidence"] is True and "date of birth" in sparse["note"]
     assert sparse["matches"] and all(m["decision"] != "match" for m in sparse["matches"])
+
+
+def test_a_configured_token_is_required_for_v1_but_not_for_health_or_the_docs(conn, model, test_url, monkeypatch):
+    training.register(conn, model)
+    monkeypatch.setenv("API_TOKEN", "s3cret-token")
+    with TestClient(create_app(database_url=test_url)) as c:
+        assert c.get("/health").status_code == 200 and c.get("/version").status_code == 200       # probes stay open
+        assert c.get("/openapi.json").status_code == 200
+        denied = c.post("/v1/match", json={"record": BODY, "limit": 3})
+        assert denied.status_code == 401 and denied.headers["www-authenticate"] == "Bearer"
+        assert c.post("/v1/match", json={"record": BODY, "limit": 3}, headers={"X-API-Key": "wrong"}).status_code == 401
+        assert c.post("/v1/match", json={"record": BODY, "limit": 3}, headers={"Authorization": "Bearer wrong"}).status_code == 401
+        assert c.post("/v1/match", json={"record": BODY, "limit": 3}, headers={"X-API-Key": "s3cret-token"}).status_code == 200
+        assert c.post("/v1/match", json={"record": BODY, "limit": 3}, headers={"Authorization": "Bearer s3cret-token"}).status_code == 200
+        assert c.options("/v1/match").status_code != 401                                          # CORS preflight carries no token
+
+
+def test_without_a_token_configured_the_api_is_open(client):
+    assert client.post("/v1/match", json={"record": BODY, "limit": 3}).status_code == 200
