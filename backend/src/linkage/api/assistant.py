@@ -131,7 +131,7 @@ def entity_graph(entity_id: int, conn: psycopg.Connection = Depends(get_conn), m
 @router.get("/v1/assistant/status", tags=["assistant"])
 def assistant_status(request: Request, conn: psycopg.Connection = Depends(get_conn)):
     chunks = conn.execute("SELECT count(*) FROM doc_chunk").fetchone()[0]
-    return {"enabled": config.assistant_enabled(), "copilot_model": config.COPILOT_MODEL, "agent_model": config.AGENT_MODEL,
+    return {"enabled": config.assistant_enabled(), "provider": config.llm_provider(), "copilot_model": config.COPILOT_MODEL, "agent_model": config.AGENT_MODEL,
             "doc_chunks": chunks, "tools": [{"name": t.name, "description": t.description} for t in tools.TOOLS],
             "rate_limit_per_minute": config.ASSISTANT_RATE_PER_MIN}
 

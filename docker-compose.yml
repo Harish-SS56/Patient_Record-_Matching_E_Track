@@ -31,6 +31,9 @@ services:
       DATA_DIR: /data
       # optional: turns on the AI assistant; read from your shell or the git-ignored .env, never baked into the image
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # alternative provider (Groq, OpenAI-compatible): set GROQ_API_KEY and LLM_PROVIDER=groq
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
       # optional: when set, every /v1 call needs this token (X-API-Key or Authorization: Bearer); the UI asks for it
       API_TOKEN: ${API_TOKEN:-}
     volumes:

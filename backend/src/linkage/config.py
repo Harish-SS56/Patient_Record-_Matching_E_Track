@@ -48,16 +48,27 @@ DOCS_DIR = REPO_ROOT / "docs"
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", REPO_ROOT / "frontend" / "dist"))
 
 # Optional AI assistance (reviewer copilot, chat agent). The matching pipeline never calls these models.
-COPILOT_MODEL = os.environ.get("COPILOT_MODEL", "claude-opus-5-5")     # chosen by docs/evaluation/llm_adjudication.md
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "claude-opus-5-5")
+def llm_provider() -> str:
+    """'anthropic' (default) or 'groq'. LLM_PROVIDER picks one; without it, whichever key is present (Anthropic first)."""
+    choice = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    if choice in ("anthropic", "groq"):
+        return choice
+    if not os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("GROQ_API_KEY"):
+        return "groq"
+    return "anthropic"
+
+
+_DEFAULT_MODEL = {"anthropic": "claude-opus-5-5", "groq": "openai/gpt-oss-120b"}[llm_provider()]
+COPILOT_MODEL = os.environ.get("COPILOT_MODEL", _DEFAULT_MODEL)     # anthropic default chosen by docs/evaluation/llm_adjudication.md
+AGENT_MODEL = os.environ.get("AGENT_MODEL", _DEFAULT_MODEL)
 COPILOT_EFFORT = os.environ.get("COPILOT_EFFORT", "medium")   # low | medium | high
 AGENT_MAX_ROUNDS = int(os.environ.get("AGENT_MAX_ROUNDS", "8"))
 ASSISTANT_RATE_PER_MIN = int(os.environ.get("ASSISTANT_RATE_PER_MIN", "30"))   # calls to the language model, all clients
 
 
 def assistant_enabled() -> bool:
-    """True when an Anthropic credential is present. The key itself is never read, logged or returned."""
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    """True when the chosen provider has a key. The key itself is never read, logged or returned."""
+    return bool(os.environ.get("GROQ_API_KEY" if llm_provider() == "groq" else "ANTHROPIC_API_KEY"))
 
 
 def _git_sha() -> str:

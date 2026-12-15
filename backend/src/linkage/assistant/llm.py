@@ -1,19 +1,26 @@
-"""One place that creates the Anthropic client. The key is read from the environment by the SDK and never touched here."""
+"""One place that creates the language-model client: Anthropic by default, Groq when `LLM_PROVIDER=groq`.
+
+The key is read from the environment and never logged. Both clients expose the same two calls the assistant uses
+(`messages.parse` and `messages.stream`), so the copilot, the chat agent and onboarding do not know which one answers.
+"""
 from __future__ import annotations
+
+import os
 
 import anthropic
 
 from .. import config
+from .errors import AssistantUnavailable   # noqa: F401  (re-exported: callers use llm.AssistantUnavailable)
 
 
-class AssistantUnavailable(RuntimeError):
-    """No API key configured, or the API could not be reached."""
-
-
-def client() -> anthropic.Anthropic:
+def client():
+    provider = config.llm_provider()
     if not config.assistant_enabled():
-        raise AssistantUnavailable("AI assistance is not configured: set ANTHROPIC_API_KEY in .env (the matching itself "
-                                   "works without it)")
+        key = "GROQ_API_KEY" if provider == "groq" else "ANTHROPIC_API_KEY"
+        raise AssistantUnavailable(f"AI assistance is not configured: set {key} in .env (the matching itself works without it)")
+    if provider == "groq":
+        from .groq import GroqClient
+        return GroqClient(os.environ["GROQ_API_KEY"])
     return anthropic.Anthropic(max_retries=2, timeout=90.0)
 
 
