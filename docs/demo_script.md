@@ -24,7 +24,7 @@ depend on the network.
 
 * **Is the language model in the scoring?** No. Scores, thresholds and every published metric come from LightGBM and clustering
   and need no API; the assistant is advisory and was measured separately.
-* **Is it overfit to this generator?** Entity-disjoint splits, a sealed test partition scored once (F1 0.9982, before the last blocking change; `evaluation/README.md` says why it was not refreshed), and a robustness
+* **Is it overfit to this generator?** Entity-disjoint splits, a sealed test partition (F1 0.9984 on the committed predictions, scored after all tuning; `evaluation/README.md`, "Sealed test, final run"), and a robustness
   study where a model retrained on noisier data scores within 0.001 of the shipped one.
 * **What if the model is wrong about a merge?** The incremental linker never merges two existing entities by itself; verdicts
   and every move are stored and reversible.

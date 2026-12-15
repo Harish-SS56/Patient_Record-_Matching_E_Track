@@ -3,6 +3,10 @@
 Value Health AI/ML Hackathon 2027. Decide which records across several source systems describe the same person, link
 them into entities, keep the links explainable, and let a reviewer fix the uncertain ones.
 
+**Deployed URL:** none. The repository is the submission; every command below runs locally (Docker, or PostgreSQL 17 and Python 3.11).
+
+## Approach
+
 * **Matching:** multi-pass blocking in indexed SQL (99.8% recall of true pairs, reduction ratio 0.9998), 40 pair features,
   LightGBM with monotone constraints and isotonic calibration, consistent clustering (average linkage inside components,
   human verdicts as constraints).
@@ -19,6 +23,8 @@ them into entities, keep the links explainable, and let a reviewer fix the uncer
   any MCP client, and no-code onboarding of a new source. Needs one provider key (Anthropic, Groq, NVIDIA or Hugging Face) and fails
   over to the next provider when one is out of quota; everything else works without it. See `docs/assistant.md` and `docs/onboarding.md`.
 
+## Results
+
 Development results (dev partition, pairwise): exact match F1 0.733 [0.723, 0.742], hand-tuned rules F1 0.964, model +
 consistent clustering **F1 0.9986** [0.9979, 0.9992] (precision 0.9989, recall 0.9983), 95% intervals from a bootstrap over
 households. On data generated with 3 times the noise the same model scores F1 0.9875 (blocking recall, 95.8%, is what degrades). On
@@ -28,6 +34,50 @@ own score; it still does not beat leaving them alone when applied automatically,
 Read the dev number with one caveat in mind: the name-frequency features were counted over all records, dev and test included, so
 the dev F1 is slightly optimistic. Counting them from the training and calibration partitions only gives dev F1 0.9976, which is the
 better guide to the sealed test (`docs/evaluation/fit_diagnostics.md`).
+
+**Sealed test** (our own test partition of 40,555 records, split by household before any modelling, scored once on the committed
+predictions after tuning had stopped): pairwise precision 0.9985, recall 0.9982, **F1 0.9984**
+([`docs/evaluation/test_score.json`](docs/evaluation/test_score.json), [how it was produced](docs/evaluation/README.md#sealed-test-final-run)).
+
+## Reproduce the evaluation
+
+```
+cd data_generation && python -m synth.generate && python -m synth.split       # regenerate the data and the split from the seed (optional: data/ is committed)
+cd backend && python -m linkage evaluate --partition dev                    # dev report (database loaded as in docs/runbook.md)
+python backend/experiments/score_predictions.py predictions/test_predictions.csv --partition test --final
+                                                                            # scores the committed predictions, no database needed: F1 0.9984
+```
+
+The scoring script needs only Python and `data/truth/` (the ground truth, kept apart and used for evaluation only). On a dev
+predictions file it reproduces the dev F1 above to four places. `python -m linkage predict --partition test --final` rewrites the
+predictions file from the database. The split rule (household hash, seed 20261214) is in [`DATA.md`](DATA.md).
+
+## Schema and index rationale
+
+* **Raw records are insert-only; everything derived is versioned.** `source_record` keeps the untouched `raw` JSON beside the
+  normalised columns; `record_entity_link` holds one current link per record (a partial unique index) and `link_history` is
+  append-only, so every merge or move can be traced and undone. Constraints (date range, phone length, postal digits, 14-digit
+  health id, `record_a < record_b` on pairs) reject bad data at the database, not only in Python.
+* **Each blocking pass is built around one index** (`(family_dm, birth_year)`, `(given_dm, dob)`, `(phone10)`, `(member_suffix4)`
+  and others, 9 secondary indexes in all), so a lookup for one record touches only the few rows that share a key. Query plans
+  (`EXPLAIN ANALYZE`, 200,000 records): the online candidate lookup takes 5 to 9 ms with the indexes against 447 to 734 ms without
+  (64x to 95x), nine index scans and no sequential scan ([`docs/data-model/query_plans.md`](docs/data-model/query_plans.md)).
+* **No partitioning of `source_record`:** a probe uses every pass and each pass has its own key, so one partition key prunes
+  only one pass, and a full load takes about three and a half minutes. We measured which true pairs a partition key would split
+  and wrote down the cost ([`docs/data-model/schema.md`](docs/data-model/schema.md), "Partitioning: not used").
+
+## Known limitations
+
+The full list, with numbers, is in [`docs/limitations.md`](docs/limitations.md). The ones that matter most:
+
+* The data is synthetic with independent noise per field; real registries have correlated errors, so treat 0.998 as an upper bound.
+* Twins and look-alike relatives at one address are the main false merges; records with many missing fields are the main misses
+  (blocking recall 99.8%, 95.8% at three times the noise). Both go to the review queue instead of being guessed.
+* The name-frequency features were counted over all records, which makes the dev score about 0.001 optimistic (0.9976 without it).
+* The shipped model was trained before blocking passes B10 and B11; it scores their pairs unchanged and a retrain would see them.
+* The AI layer is advisory and was measured with one provider (Claude); the Groq, NVIDIA and Hugging Face paths are not measured
+  and the last two have not run live. A free-tier provider can run out of quota, and the app then works without it.
+* Sign-in is off by default, the admin role has no extra powers yet, and nothing here is approved for real patient data.
 
 ## Run it
 
@@ -75,16 +125,17 @@ python -m linkage warm-suggestions           # store second opinions for the top
 
 | Read this | For |
 |---|---|
-| `docs/architecture.md` | how it works and why |
-| `docs/data-model/schema.md`, `query_plans.md` | tables, constraints, indexes, EXPLAIN ANALYZE evidence |
-| `docs/api.md` | endpoints, roles and decision rule |
-| `docs/security.md` | accounts, tokens, what is and is not protected |
-| `docs/assistant.md` | copilot, chat agent, documentation retrieval, MCP server, safety |
-| `docs/onboarding.md` | adding a fifth source from a file, without writing an adapter |
-| `docs/evaluation/` | metric, results with confidence intervals, ablations, error analysis, robustness, copilot experiment |
-| `docs/runbook.md` | commands, and what to do when a fifth source or a late batch arrives |
-| `docs/demo_script.md` | a 6-minute demo with the number to quote at each step |
-| `docs/limitations.md` | what this does not do |
+| [docs/architecture.md](docs/architecture.md) | how it works and why |
+| [docs/data-model/schema.md](docs/data-model/schema.md), [query_plans.md](docs/data-model/query_plans.md) | tables, constraints, indexes, EXPLAIN ANALYZE evidence |
+| [docs/api.md](docs/api.md), [docs/api/examples.md](docs/api/examples.md) | endpoints, roles, decision rule, sample requests |
+| [docs/security.md](docs/security.md) | accounts, tokens, what is and is not protected |
+| [docs/assistant.md](docs/assistant.md) | copilot, chat agent, documentation retrieval, MCP server, safety |
+| [docs/onboarding.md](docs/onboarding.md) | adding a fifth source from a file, without writing an adapter |
+| [docs/evaluation/](docs/evaluation/README.md) | metric, results with confidence intervals, ablations, error analysis, lessons, robustness, fit diagnostics, preprocessing audit |
+| [docs/runbook.md](docs/runbook.md) | commands, and what to do when a fifth source or a late batch arrives |
+| [docs/demo_script.md](docs/demo_script.md) | a 6-minute demo with the number to quote at each step |
+| [docs/limitations.md](docs/limitations.md) | what this does not do |
+| [DATA.md](DATA.md), [AI_USAGE.md](AI_USAGE.md), [docs/submission_checklist.md](docs/submission_checklist.md) | the data, the AI tools used and where they were wrong, the submission checklist |
 
 ## Who built what
 

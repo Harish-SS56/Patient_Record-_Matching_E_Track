@@ -2,7 +2,7 @@
 
 * **The data is synthetic and its noise is independent per field.** Real registries have correlated errors and systematic
   differences between systems. Our dev F1 of 0.9986 is therefore an upper bound for what the same method would score on messy
-  production data; the organisers' sealed test set may be harder.
+  production data; a test set from another source, or real data, may be harder.
 * **Twins and look-alike relatives are the main source of false positives.** Same name, same birth date, same address leaves
   almost nothing to separate them. The system routes such cases to review instead of pretending to know.
 * **Records with many missing fields** (no date of birth, no phone, no address) are the main source of false negatives; the

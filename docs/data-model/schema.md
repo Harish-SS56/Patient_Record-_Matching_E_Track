@@ -1,6 +1,6 @@
 # Data model
 
-Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `0003_matching.sql`, `0004_assistant.sql`, `0005_kickoff_source_and_index.sql`, `0006_address_blocking.sql` and `0007_raw_pair_score.sql`. The matching pipeline never reads the two assistant tables.
+Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `0003_matching.sql`, `0004_assistant.sql`, `0005_kickoff_source_and_index.sql`, `0006_address_blocking.sql`, `0007_raw_pair_score.sql` and `0008_app_user.sql`. The matching pipeline never reads the two assistant tables.
 
 | Table | Purpose | Key constraints |
 |---|---|---|
@@ -13,6 +13,7 @@ Defined in `backend/db/migrations/0001_core.sql`, `0002_blocking_indexes.sql`, `
 | `model_version` | Trained model, thresholds, metrics | one active version (unique partial index) |
 | `review_decision` | A reviewer's verdict (same / different / unsure) with name, note and time | foreign keys to both records |
 | `assistant_suggestion` | A language-model second opinion on a pair (verdict, confidence, rationale, evidence, tokens), origin `copilot`, `agent` or `experiment`, and whether it saw the model score | `CHECK (record_a < record_b)`, verdict and confidence enumerations; never changes an entity |
+| `app_user` | Accounts for the UI and API: a salted scrypt hash (never the password), a role (viewer, reviewer, admin), a failed-attempt counter and lock time | `CHECK` on username and role; unique index on `lower(username)` |
 | `doc_chunk` | Heading-sized chunks of the repository documentation for retrieval, with a generated weighted `tsvector` | `UNIQUE (path, position)`; GIN indexes on the `tsvector` and on the body (trigram) |
 
 `source_record` also holds generated columns that blocking uses: `birth_year`, `birth_md`, `family_dm` and

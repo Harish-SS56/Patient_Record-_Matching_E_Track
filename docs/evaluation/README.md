@@ -16,6 +16,7 @@ of household), `dev` and `test` from `data/truth/split.csv`. Training fits on `t
 | `llm_adjudication.md`, `llm_adjudication.json` | does a language-model second opinion help on the pairs the model is unsure about? (dev partition, against ground truth) |
 | `lessons.md` | plain-language reading of the dev errors, with examples, and three changes to try next |
 | `blocking_passes.md` | what each blocking pass adds and what the extra rules would cost |
+| `test_score.json` | the sealed test partition scored once on the committed predictions (F1 0.9984), produced by `backend/experiments/score_predictions.py` |
 | `fit_diagnostics.md`, `.json` | overfitting and underfitting checks: train against dev, learning curve, model capacity, threshold curve, and the name-frequency leak |
 | `preprocessing_audit.md`, `.json` | every normalisation step run over all 200,000 raw records: what is dropped and why, idempotence, malformed rows |
 | `semantic_blocking.md`, `.json` | name embeddings as an extra blocking pass: measured, not adopted |
@@ -26,7 +27,7 @@ Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage exp
 `python -m linkage robustness`, `python -m linkage assistant-eval`.
 
 **Which report was generated when.** The dev report (`results_dev.json`, `error_analysis_dev.md`), `ablations.*` and `robustness.*` were regenerated from a fresh load of all 200,000 records on the final blocking (passes B1 to B11), with the shipped model unchanged. Not regenerated, and said so where they are used:
-* `results_test.json`, `error_analysis_test.md` and the test columns below were produced before passes B10 and B11 existed. The sealed test partition was deliberately not scored again for them; regenerate it once, at the final commit (`predict` and `evaluate --final`, see `docs/runbook.md`).
+* `results_test.json`, `error_analysis_test.md` and the test columns below were produced before passes B10 and B11 existed (an earlier rehearsal run). They were not regenerated. The committed predictions, made with the final code, were scored once instead: see "Sealed test, final run" below.
 * `llm_adjudication.*` (the language-model experiment on the 163 pairs in the dev review band) was measured on the earlier candidate set and has not been repeated, because the API credit ran out partway through (the Opus-informed row is incomplete). With B10 and B11 the band holds somewhat different pairs. The structure of the finding does not depend on it; the exact figures do.
 
 **Is it overfitted or underfitted?** `fit_diagnostics.md` answers with the partitions the model may see (train, calib, dev; never test).
@@ -55,7 +56,21 @@ threshold. The model has to beat both on the same partition with the same metric
 
 The test partition was scored once, after the model, thresholds and blocking were fixed (`python -m linkage evaluate --partition test --final`). Changing the model after this point would make the test numbers a tuning set, so they should be regenerated only for a model that has not been tuned against them.
 
-**The two column groups come from different code versions.** The dev column is the current code (blocking passes B1 to B11). The test columns were produced at commit `7658acf`, before B10 and B11 were added, and the test partition has not been scored since: B10 and B11 were designed and chosen on dev and on freshly generated noisy datasets, never on test, and scoring test again just to refresh a table would spend its sealed status. Before B10 and B11 the dev numbers were F1 0.9982 and blocking recall 0.9939, which is what the test columns should be compared with.
+**The two column groups come from different code versions.** The dev column is the current code (blocking passes B1 to B11). The test columns were produced at commit `7658acf`, before B10 and B11 were added. B10 and B11 were designed and chosen on dev and on freshly generated noisy datasets, never on test. Before B10 and B11 the dev numbers were F1 0.9982 and blocking recall 0.9939, which is what the test columns should be compared with.
+
+### Sealed test, final run
+
+The file `predictions/test_predictions.csv` was produced by the final code (passes B1 to B11, normaliser as committed) and, after all tuning had stopped, scored once with no database and no model, only the file and `data/truth/`:
+
+```
+python backend/experiments/score_predictions.py predictions/test_predictions.csv --partition test --final
+```
+
+| records | true entities | predicted entities | pairwise precision | pairwise recall | pairwise F1 |
+|---|---|---|---|---|---|
+| 40,555 | 15,382 | 15,399 | 0.9985 | 0.9982 | **0.9984** |
+
+(`test_score.json`.) The same script reproduces the dev result from a predictions file for the dev partition (precision 0.9989, recall 0.9983, F1 0.9986), which is how it was checked. This is the second time the sealed partition was scored, after the earlier rehearsal run above (F1 0.9982); nothing was tuned between the two runs, and the result is in line with the 0.9976 to 0.998 expected from the name-count caveat in `fit_diagnostics.md`. There is no confidence interval for it; the dev intervals (`results_dev.json`) show the size of the noise to expect.
 
 | method | dev F1 | test F1 | test precision | test recall |
 |---|---|---|---|---|
