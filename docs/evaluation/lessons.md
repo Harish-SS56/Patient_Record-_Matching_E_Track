@@ -18,10 +18,10 @@ Every single false merge on `dev` comes from household lookalikes:
 Missed true pairs break down into three distinct causes:
 1. **Scored below `t_link = 0.56` (21 pairs):** Usually `3`–`5` noise tags co-occurring on the same pair (e.g., initial-only given name + missing address + swapped DOB + old phone).
    - *Example 4 (`score 0.488`):* `anay dugar` (`2010-08-06`, `M`, `6994058646`, `h no 200 77 bhasin zila, akola`) vs. `a dugar` (`2010-06-08`, `M`, `6371909084`, `addr_missing`, `dob_swap_dm`, `initial_given`, `member_missing`, `old_phone`).
-2. **Not proposed by blocking (17 pairs):** Mostly pairs missing both phone (`37%` of misses) and address (`37%` of misses) or missing DOB (`35%` of misses), plus `family_typo` or `swapped_names`.
-   - *Example 5 (`score 0.890` before clustering / sparse records):* `chandran roy` (`1969-09-17`, `M`, `9560138611`, `h no 160 2 dixit marg, gaya`) vs. `roy chandran` (`M` with missing DOB, phone, and address).
-3. **Scored above threshold, then split by clustering (5 pairs):**
-   - *Example 6 (`score 0.941`):* `c sexton` (`1988-07-17`, `M`, `3894657695`, `784 michele meadow`) vs. `chris sxeton` (`phone_missing`), where a third record (`chris sexton` with an old phone, `score 0.610`) lowered the component's average-linkage score inside UPGMA refinement.
+2. **Not proposed by blocking (17 pairs):** these are mostly sparse records. Across all `43` misses the most common noise tags are `phone_missing` (`37%` of the misses), `addr_missing` (`37%`), and `family_typo`, `initial_given` and `dob_missing` (`35%` each); `dob_missing` has the highest miss rate in that table (`1.74%` of the pairs carrying it are missed). A pair with no phone, no address or no date of birth gives the keyed blocking passes little to join on.
+3. **Scored above threshold, then split by clustering (5 pairs):** the pair was proposed and scored, but the cluster it belongs to was cut apart.
+   - *Example 5 (`score 0.890`):* `chandran roy` (`1969-09-17`, `M`, `9560138611`, `h no 160 2 dixit marg, gaya`) vs. `roy chandran` (`M` with missing DOB, phone, and address): a swapped-names pair with almost nothing else to compare, so it sits well above `t_link` yet ends up in different entities.
+   - *Example 6 (`score 0.941`):* `c sexton` (`1988-07-17`, `M`, `3894657695`, `784 michele meadow`) vs. `chris sxeton` (`phone_missing`), where a third record (`chris sexton` with an old phone, `score 0.610`) probably lowered the component's average-linkage score inside the UPGMA refinement (we did not trace this one pair through the clustering step).
 
 ---
 
@@ -29,7 +29,7 @@ Missed true pairs break down into three distinct causes:
 
 - **False positives are primarily a data-identifiability limit, with one model gap.** When twins share surname, exact DOB, gender, address, and a household phone (or missing member suffix), no field in the record reliably distinguishes them—these belong in the human review queue (`0.306`–`0.90`). However, `docs/evaluation/ablations.md` shows `consistent clustering` cuts FPs dramatically (lifting F1 from `0.9948` for plain connected components to `0.9986`). The remaining `jr_sr` merges happen when the model treats a shared address + same name as overriding differing phones or missing member suffixes.
 - **False negatives are primarily a blocking-recall limit, plus multi-noise degradation.** Our robustness experiment (`docs/evaluation/robustness.md`) proves this directly: at `3x` noise, pairwise F1 drops from `0.9986` to `0.9875` because blocking recall drops from `99.8%` to `95.8%`, whereas retraining LightGBM on the `3x` noisy data changes F1 by less than `0.001`. Adding `B10` and `B11` recovered blocking recall from `93.2%` to `95.8%` on `3x` noise, confirming candidate generation—not classifier capacity—is the bottleneck.
-- **Sparse-probe overconfidence (serving insight):** Online probes with only a name and sex (`John Smith`) originally scored `0.917` via `names_swap_sim` because all other features were `NaN`. Capping sparse probes (`limited_evidence` / `sparse_record`) prevents unsafe auto-links without hurting batch precision (`97.5%` on dev).
+- **Sparse-probe overconfidence (serving insight):** Online probes with only a name and sex (`John Smith`) originally scored `0.917` via `names_swap_sim` because all other features were `NaN`. Capping sparse probes (`limited_evidence` / `sparse_record`, see `docs/limitations.md`) prevents unsafe auto-links on the online path; the batch pipeline is unaffected (dev precision `0.9989`).
 
 ---
 
