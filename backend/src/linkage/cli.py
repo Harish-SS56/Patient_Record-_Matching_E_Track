@@ -47,6 +47,29 @@ def cmd_ingest(args) -> int:
     return 0
 
 
+def cmd_load(args) -> int:
+    """Everything the demo needs in one command: migrate, ingest the four sources, block, cluster."""
+    import argparse
+
+    with _conn() as conn:
+        db.migrate(conn)
+        existing = conn.execute("SELECT count(*) FROM source_record").fetchone()[0]
+    if existing:
+        print(f"the database already holds {existing} records; run `python -m linkage reset --yes` first to load again",
+              file=sys.stderr)
+        return 2
+    t0 = time.time()
+    for step, fn, ns in (("ingest", cmd_ingest, argparse.Namespace(data_dir=args.data_dir, batch="initial", partitions=True)),
+                         ("block", cmd_block, argparse.Namespace(partition=None)),
+                         ("cluster", cmd_cluster, argparse.Namespace(partition=None))):
+        print(f"== {step} ==")
+        code = fn(ns)
+        if code:
+            return code
+    print(f"loaded in {time.time() - t0:.0f}s")
+    return 0
+
+
 def cmd_block(args) -> int:
     import json
 
@@ -355,7 +378,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help="label records train/calib/dev/test from data/truth/split.csv (rehearsal runs only)")
     s.set_defaults(func=cmd_ingest)
 
-    s = sub.add_parser("block", help="generate candidate pairs (blocking passes B1-B9)")
+    s = sub.add_parser("load", help="migrate, ingest data/raw (with partitions), block and cluster: the demo database in one command")
+    s.add_argument("--data-dir", help="directory containing raw/ (default: repo data/)")
+    s.set_defaults(func=cmd_load)
+
+    s = sub.add_parser("block", help="generate candidate pairs (blocking passes B1-B11)")
     s.add_argument("--partition", choices=["train", "calib", "dev", "test"],
                    help="restrict to one rehearsal partition (default: all records)")
     s.set_defaults(func=cmd_block)

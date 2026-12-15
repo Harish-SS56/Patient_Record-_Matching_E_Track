@@ -125,6 +125,31 @@ def test_sql_guard_rejects_everything_else(q):
         tools.check_readonly_sql(q)
 
 
+def test_sql_query_runs_as_the_read_only_role_when_one_is_configured(conn, ctx, test_url, monkeypatch):
+    """With READONLY_DATABASE_URL set the query runs as a role the database itself prevents from writing."""
+    from psycopg.conninfo import make_conninfo
+    role = "linkage_ro_pytest"
+    try:
+        conn.execute(f"CREATE ROLE {role} LOGIN PASSWORD 'pw'")
+    except psycopg.errors.InsufficientPrivilege:
+        pytest.skip("the test database user may not create roles")
+    except psycopg.errors.DuplicateObject:
+        pass
+    try:
+        conn.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
+        conn.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {role}")
+        ro_url = make_conninfo(test_url, user=role, password="pw")
+        monkeypatch.setenv("READONLY_DATABASE_URL", ro_url)
+        assert tools.sql_query(ctx, "select current_user")["rows"] == [[role]]
+        assert tools.sql_query(ctx, "select count(*) from entity")["rows"] == [[0]]
+        with psycopg.connect(ro_url) as ro:                      # the database, not the text guard, refuses a write
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                ro.execute("INSERT INTO entity DEFAULT VALUES")
+    finally:
+        conn.execute(f"DROP OWNED BY {role}")
+        conn.execute(f"DROP ROLE {role}")
+
+
 def test_sql_query_limits_rows_and_cannot_write(conn, ctx):
     out = tools.sql_query(ctx, "select g from generate_series(1, 200) g")
     assert out["row_count"] == 50 and out["truncated"]

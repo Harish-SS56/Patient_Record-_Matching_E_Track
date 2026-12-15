@@ -21,7 +21,8 @@ time it is needed, so `cluster` and `serve` work on a fresh database without `tr
 total). The per-partition loop above is for the rehearsal evaluation, where train, calib, dev and test must stay separate.
 
 Docker: `docker compose up --build` (database on host port 5433, app on 8000), then
-`docker compose exec app python -m linkage ingest --partitions`, `... block`, `... cluster`. Verified end to end on 2026-12-15:
+`docker compose exec app python -m linkage load` (ingest with partitions, block and cluster in one command; refuses to run on a
+database that already holds records). Verified end to end on 2026-12-15:
 migrations run on start, the model registers itself, the UI is served from the same container. `docker compose down -v`
 removes the containers and the database volume.
 
@@ -54,6 +55,7 @@ passes it through). `GET /v1/assistant/status` and the "AI" pill in the header s
 | `AGENT_MAX_ROUNDS` | `8` | tool rounds per question |
 | `ASSISTANT_RATE_PER_MIN` | `30` | language-model calls per minute, all clients together |
 | `SOURCES_DIR` | `backend/sources.d` | where declarative source specs are stored |
+| `READONLY_DATABASE_URL` | unset | connection string of a SELECT-only role (`backend/db/readonly_role.sql`); the SQL tool uses it when set |
 
 MCP: `python -m linkage mcp` (stdio), configured for Claude Code by `.mcp.json`; see `assistant.md`. If a call fails with
 "no credit left" or "key rejected", the message comes straight from the API response: fix the key or the balance, nothing

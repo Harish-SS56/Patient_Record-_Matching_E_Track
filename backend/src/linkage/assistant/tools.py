@@ -15,7 +15,7 @@ from decimal import Decimal
 
 import psycopg
 
-from .. import matcher, review, stats
+from .. import config, matcher, review, stats
 from ..normalize import normalise_input
 from . import context, docs_index
 
@@ -172,14 +172,22 @@ def _cell(v):
     return v
 
 
+def _run_select(conn: psycopg.Connection, q: str) -> tuple[list[str], list[tuple]]:
+    with conn.transaction():
+        conn.execute("SET TRANSACTION READ ONLY")
+        conn.execute("SET LOCAL statement_timeout = '4s'")
+        cur = conn.execute(f"SELECT * FROM ({q}) AS q LIMIT {MAX_ROWS + 1}")
+        return [d.name for d in cur.description], cur.fetchall()
+
+
 def sql_query(ctx: ToolContext, query: str) -> dict:
     q = check_readonly_sql(query)
-    with ctx.conn.transaction():
-        ctx.conn.execute("SET TRANSACTION READ ONLY")
-        ctx.conn.execute("SET LOCAL statement_timeout = '4s'")
-        cur = ctx.conn.execute(f"SELECT * FROM ({q}) AS q LIMIT {MAX_ROWS + 1}")
-        cols = [d.name for d in cur.description]
-        rows = cur.fetchall()
+    url = config.readonly_database_url()
+    if url:       # a separate connection as a role that cannot write (db/readonly_role.sql); the text guard stays as well
+        with psycopg.connect(url, connect_timeout=5) as ro:
+            cols, rows = _run_select(ro, q)
+    else:
+        cols, rows = _run_select(ctx.conn, q)
     return {"columns": cols, "rows": [[_cell(v) for v in r] for r in rows[:MAX_ROWS]], "row_count": min(len(rows), MAX_ROWS),
             "truncated": len(rows) > MAX_ROWS}
 

@@ -25,6 +25,15 @@ def database_url() -> str:
     return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
+def readonly_database_url() -> str | None:
+    """Connection string of a database role that can only SELECT (db/readonly_role.sql), or None.
+
+    When set, the assistant's `sql_query` tool runs on its own connection with that role, so even a query that got past the
+    text guard could not write: the database refuses it.
+    """
+    return os.environ.get("READONLY_DATABASE_URL") or None
+
+
 SOURCES_DIR = Path(os.environ.get("SOURCES_DIR", BACKEND_DIR / "sources.d"))   # declarative source specs (JSON)
 MIGRATIONS_DIR = Path(os.environ.get("MIGRATIONS_DIR", BACKEND_DIR / "db" / "migrations"))
 DATA_DIR = Path(os.environ.get("DATA_DIR", REPO_ROOT / "data"))

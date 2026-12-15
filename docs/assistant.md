@@ -78,7 +78,10 @@ say so when the documentation does not answer.
 **`sql_query` guard** (`tools.check_readonly_sql`): one `SELECT` or `WITH` statement, no comments or semicolons, a forbidden
 keyword list, wrapped in `SELECT * FROM (...) LIMIT 51`, executed in `SET TRANSACTION READ ONLY` with
 `statement_timeout = 4s`, at most 50 rows and 200 characters per cell. Refusals come back to the model as tool errors so it
-can fix its query. This is defence in depth: a deployment should also connect with a read-only database role.
+can fix its query. This is defence in depth. Set `READONLY_DATABASE_URL` to the connection string of the read-only role created by
+`backend/db/readonly_role.sql` and the tool runs on its own connection as that role, so PostgreSQL itself refuses a write
+(`tests/test_assistant.py` creates the role and checks it). Unset, the tool uses the application's connection and only the guard
+above and the read-only transaction protect it.
 
 **Loop limits.** 8 tool rounds (`AGENT_MAX_ROUNDS`), 8,000 output tokens, tool results clipped at 12,000 characters,
 30 language-model calls per minute for all clients together (`ASSISTANT_RATE_PER_MIN`, answered with HTTP 429), refusals and
