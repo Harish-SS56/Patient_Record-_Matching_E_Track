@@ -139,15 +139,15 @@ python -m linkage warm-suggestions           # store second opinions for the top
 
 ## Who built what
 
-From the commit history (`git shortlog`), so it can be checked. The three of us chose the track, the design and the rules together;
-most of the code was written by Harish working with an AI coding assistant, and the other two members contributed the pieces
-below. `AI_USAGE.md` says which tools were used and where they were wrong.
+Taken from the commit history (`git shortlog`, `git log --author=...`), so it can be checked. The three of us chose Track E, the
+design and the data and split rules together. Each of us used AI coding tools for our own parts; `AI_USAGE.md` says which tools,
+and three or more places where they were wrong.
 
 | Member | Parts |
 |---|---|
-| Harish | everything not listed below: schema and migrations, ingestion and the normaliser, blocking, features, model, clustering and evaluation, the API, the review UI, the AI layer, tests, documentation, the Docker and CI setup |
-| Ankith | the fifth source (TELEHEALTH adapter, its synthetic-data generator `data_generation/synth/kickoff.py`), blocking pass B9 on its health ID, the late-batch runner, review flags for high-score bridge pairs, street-abbreviation expansion, `docs/api/examples.md`, the first UI redesign and component tests (since replaced by the current front end), the dev error lessons (`docs/evaluation/lessons.md`), the sealed test predictions file, the AI-usage log |
-| Vidya Sravani | the nickname and spelling-variant table: 283 additional name variants in `backend/src/linkage/lexicon.py`; the normaliser edge-case tests (names, phones, postal codes, birth dates), which found three gaps that are now fixed; wording fixes to the lessons page |
+| Harish (Harish-SS56) | Set the architecture and build plan with the team, then built the core: schema and migrations, ingestion and the normaliser, blocking passes B1 to B8, B10 and B11, the 40 pair features, the LightGBM model and the consistent clustering, the evaluation (confidence intervals, ablations, robustness, fit diagnostics, preprocessing audit, the sealed-test scorer), the FastAPI service with incremental linking, sign-in and logging, the React front end from landing page to review screens, the optional AI layer, tests, CI, Docker, and most of the documentation. Reviewed and merged the teammates' work. |
+| Ankith (Ankith1616) | The kickoff extension (the brief's fifth source and late batch): the TELEHEALTH adapter and its synthetic-data generator `data_generation/synth/kickoff.py`, blocking pass B9 on its health ID, the late-batch runner, review flags for high-score bridge pairs, and the `libgomp1` fix that made the Docker image start. Also eight live request examples (`docs/api/examples.md`), the plain-language lessons page (`docs/evaluation/lessons.md`), the sealed-test predictions file (`predictions/test_predictions.csv`), the pre-freeze checklist and his part of `AI_USAGE.md`. Two more pieces were reviewed but not merged: a street-abbreviation table (it left dev F1 unchanged) and a front-end redesign with component tests (replaced when the front end was rebuilt). |
+| Vidya Sravani (vidyasravani2006) | The nickname and spelling-variant table: 283 additional name variants in `backend/src/linkage/lexicon.py` (it also fixed a duplicate dictionary key that had dropped two nicknames); the normaliser edge-case tests (names, phones, postal codes, birth dates), whose failing cases exposed three real gaps that were then fixed; wording fixes to the lessons page. |
 
 ## Tests
 

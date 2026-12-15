@@ -1,14 +1,15 @@
 # AI usage
 
-AI coding assistants were used on this project, working in the repository under the team's direction:
+Each member used AI coding tools for their own parts of the work. Who used what:
 
-* **Claude Code** (Anthropic) — most of the implementation: PostgreSQL schema and migrations, the LightGBM pipeline, the FastAPI service, the React UI, the optional AI copilot and assistant, evaluation scripts and tests, and a first draft of the architecture plan, which the team read and agreed before building.
-* **Antigravity** (Google DeepMind coding agent, Gemini) — kickoff fifth-source (`TELEHEALTH`) scaffolding, `late-batch` incremental runner, review-queue bridge fix, `DATA.md` post-normalisation SQL metrics, pre-freeze audit, and `docs/evaluation/lessons.md`.
+* **Harish** used **Claude Code** (Anthropic) for his parts: the PostgreSQL schema and migrations, the LightGBM pipeline, the FastAPI service, the React front end, the optional AI copilot and assistant, evaluation scripts, tests and documentation, and a first draft of the architecture plan, which the three of us read and agreed before building. It was the main tool of the project; the parts the other two members wrote are listed in the README ("Who built what") and in the git history.
+* **Ankith** used **Antigravity** (Google DeepMind coding agent, Gemini) for his parts: fifth-source (`TELEHEALTH`) scaffolding, the `late-batch` incremental runner, the review-queue bridge fix, `DATA.md` post-normalisation SQL metrics, a pre-freeze audit and `docs/evaluation/lessons.md`.
+* **Vidya Sravani** used AI coding tools for hers: the nickname table and the normaliser edge-case tests.
 
 The team chose the track, agreed the architecture and the build order, set the split rules and the evaluation protocol, and decided what to ship.
 
-**What the agent did:** wrote most of the code, the SQL migrations, the tests and the documentation; ran the pipeline and the
-checks; produced the first version of each analysis.
+**What the tools did:** wrote first versions of code, SQL migrations, tests and documentation from our instructions; ran the pipeline and the
+checks; produced the first version of each analysis. They did this for each member's own parts, not for the whole team.
 
 **What the team did:** decided what to build and in what order, defined the data and split rules, read the evaluation numbers and
 error analysis, and decided what to ship.
