@@ -7,7 +7,7 @@ import psycopg
 import pytest
 
 from conftest import make_record
-from linkage import blocking
+from linkage import blocking, matcher
 from linkage.ingest import insert_record
 
 
@@ -62,6 +62,47 @@ def test_blocking_proposes_typo_nickname_and_swapped_pairs_but_not_strangers(con
     assert key(base, typo) in pairs
     assert key(base, swap) in pairs
     assert not any(stranger in p for p in pairs)
+
+
+def _batch_and_online(conn, a: dict, b: dict):
+    """Store record `a`, block, and return (passes of the stored pair a-b, passes the online matcher gives `b` against a)."""
+    ra = insert_record(conn, make_record("A", **a), batch="test")
+    rb = insert_record(conn, make_record("B", **b), batch="test")
+    blocking.generate_candidates(conn, None, log=lambda *_: None)
+    row = conn.execute("SELECT passes FROM candidate_pair WHERE record_a = %s AND record_b = %s", (ra, rb)).fetchone()
+    online = matcher.find_candidates(conn, make_record("P", **b), exclude=rb)
+    return (row[0] if row else None), online.get(ra)
+
+
+def test_b10_proposes_a_pair_with_the_same_birth_date_and_two_garbled_names(conn):
+    d = date(1982, 4, 9)
+    # no phonetic key, initial, phone or address in common: only the date of birth plus a loose name test links them
+    batch, online = _batch_and_online(conn, dict(given="Dmitri", family="Volkov", dob=d),
+                                      dict(given="Mitri", family="Wolkov", dob=d))
+    assert batch == blocking.PASS_BITS["B10"]
+    assert online & blocking.PASS_BITS["B10"]                  # the online matcher proposes it for the same reason
+
+
+def test_b10_does_not_link_two_strangers_who_share_a_birth_date(conn):
+    d = date(1982, 4, 9)
+    batch, online = _batch_and_online(conn, dict(given="Charles", family="Hudson", dob=d),
+                                      dict(given="Karl", family="Judson", dob=d))
+    assert batch is None and online is None
+
+
+def test_b11_proposes_a_pair_at_the_same_address_when_name_and_birth_date_are_both_off(conn):
+    batch, online = _batch_and_online(
+        conn, dict(given="Marguerite", family="Delacroix", dob=date(1985, 6, 15), postal="60614"),
+        dict(given="Margarita", family="Delacroiz", dob=date(1971, 9, 1), postal="60614"))
+    assert batch == blocking.PASS_BITS["B11"]
+    assert online & blocking.PASS_BITS["B11"]
+
+
+def test_b11_needs_the_postal_code_to_agree(conn):
+    batch, online = _batch_and_online(
+        conn, dict(given="Marguerite", family="Delacroix", dob=date(1985, 6, 15), postal="60614"),
+        dict(given="Margarita", family="Delacroiz", dob=date(1971, 9, 1), postal="73301"))
+    assert batch is None and online is None
 
 
 def test_candidate_pairs_are_stored_once_in_a_canonical_order(conn):

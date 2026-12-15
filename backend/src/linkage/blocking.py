@@ -11,6 +11,9 @@ precision differently, so the union is far better than any single key:
   B6 phonetic given + family name            names agree but the birth date is typo'd, swapped or missing
   B7 exact birth date + same initial         both names garbled (maiden name, initial, heavy typos)
   B8 swapped given/family name               "ROY, CHANDRAN" vs "CHANDRAN ROY" with a compatible birth date
+  B9 exact external health ID (ABHA)         the fifth source carries one; exact and nearly unique
+  B10 exact birth date + loose name match    both names garbled, nothing phonetic in common (noisy data)
+  B11 same postal code + similar name        name and birth date both wrong; the address still agrees (noisy data)
 
 `passes` on candidate_pair is a bit mask of the passes that proposed the pair.
 """
@@ -20,7 +23,15 @@ import time
 
 import psycopg
 
-PASS_BITS = {"B1": 1, "B2": 2, "B3": 4, "B4": 8, "B5": 16, "B6": 32, "B7": 64, "B8": 128, "B9": 256}
+PASS_BITS = {"B1": 1, "B2": 2, "B3": 4, "B4": 8, "B5": 16, "B6": 32, "B7": 64, "B8": 128, "B9": 256, "B10": 512, "B11": 1024}
+
+# Passes B10 and B11 exist for noisy data, where every exact key (name sound, birth date, phone, member number) can fail on the
+# same pair. Each pairs an exact value that is rarely corrupted at the same time (date of birth, postal code) with a loose
+# name test, so a typo in the name no longer hides the pair. B11 skips postal codes shared by many records (large areas
+# would produce too many pairs to be useful).
+DOB_NAME_SIM = 0.3
+POSTAL_NAME_SIM = 0.4
+MAX_POSTAL_GROUP = 300
 
 _PART = "(%(p)s::text IS NULL OR (a.partition = %(p)s AND b.partition = %(p)s))"
 _UPSERT = ("ON CONFLICT (record_a, record_b) DO UPDATE "
@@ -83,6 +94,22 @@ PASS_SQL = {
         FROM source_record a
         JOIN source_record b ON a.external_health_id = b.external_health_id AND a.record_id < b.record_id
         WHERE a.external_health_id IS NOT NULL AND {_PART} {_UPSERT}""",
+    "B10": f"""
+        INSERT INTO candidate_pair (record_a, record_b, passes)
+        SELECT a.record_id, b.record_id, {PASS_BITS['B10']}
+        FROM source_record a
+        JOIN source_record b ON a.dob = b.dob AND a.record_id < b.record_id
+                            AND similarity(a.name_key, b.name_key) > {DOB_NAME_SIM}
+        WHERE {_PART} {_UPSERT}""",
+    "B11": f"""
+        INSERT INTO candidate_pair (record_a, record_b, passes)
+        SELECT a.record_id, b.record_id, {PASS_BITS['B11']}
+        FROM source_record a
+        JOIN source_record b ON a.postal = b.postal AND a.record_id < b.record_id
+                            AND similarity(a.name_key, b.name_key) > {POSTAL_NAME_SIM}
+        WHERE a.postal IN (SELECT postal FROM source_record WHERE postal IS NOT NULL
+                           GROUP BY postal HAVING count(*) <= {MAX_POSTAL_GROUP})
+          AND {_PART} {_UPSERT}""",
 }
 
 TRIGRAM_SQL = f"""
@@ -120,7 +147,7 @@ def generate_candidates(
     conn: psycopg.Connection,
     partition: str | None = None,
     *,
-    passes: tuple[str, ...] = ("B1", "B2", "B3", "B4", "B6", "B7", "B8", "B9", "B5"),
+    passes: tuple[str, ...] = ("B1", "B2", "B3", "B4", "B6", "B7", "B8", "B9", "B10", "B11", "B5"),
     trigram_similarity: float = 0.5,
     trigram_k: int = 20,
     log=print,

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import psycopg
 
 from . import features as F
-from .blocking import PASS_BITS
+from .blocking import DOB_NAME_SIM, PASS_BITS, POSTAL_NAME_SIM
 from .ingest import source_ids
 from .model import PairModel
 from .normalize import NormalisedRecord
@@ -49,13 +49,19 @@ SELECT record_id, bit_or(bit)::int AS passes FROM (
     UNION ALL
     (SELECT r.record_id, {B9} FROM source_record r WHERE r.external_health_id = %(ehid)s::text LIMIT {lim})
     UNION ALL
+    (SELECT r.record_id, {B10} FROM source_record r
+      WHERE r.dob = %(dob)s::date AND similarity(r.name_key, %(nk)s::text) > {dob_sim} LIMIT {lim})
+    UNION ALL
+    (SELECT r.record_id, {B11} FROM source_record r
+      WHERE r.postal = %(postal)s::text AND similarity(r.name_key, %(nk)s::text) > {postal_sim} LIMIT {lim})
+    UNION ALL
     (SELECT r.record_id, {B5} FROM source_record r
       WHERE r.name_key %% %(nk)s::text AND (%(by)s::smallint IS NULL OR r.birth_year IS NULL
             OR abs(r.birth_year - %(by)s::smallint) <= 1) LIMIT {lim})
 ) c
 WHERE record_id <> %(exclude)s
 GROUP BY record_id
-""".format(lim=PER_PASS_LIMIT, **PASS_BITS)
+""".format(lim=PER_PASS_LIMIT, dob_sim=DOB_NAME_SIM, postal_sim=POSTAL_NAME_SIM, **PASS_BITS)
 
 
 @dataclass
@@ -65,6 +71,7 @@ class Candidate:
     passes: int
     entity_id: int | None = None
     reasons: list[dict] = field(default_factory=list)
+    raw: float | None = None      # uncalibrated score; only used to order pairs whose calibrated scores are equal
 
 
 def _params(rec: NormalisedRecord, exclude: int) -> dict:
@@ -75,7 +82,7 @@ def _params(rec: NormalisedRecord, exclude: int) -> dict:
         "ms4": rec.member_suffix[-4:] if rec.member_suffix and len(rec.member_suffix) >= 4 else None,
         "md": md, "gi": rec.given[:1] if rec.given else None, "fi": rec.family[:1] if rec.family else None,
         "nk": " ".join(x for x in (rec.given, rec.family) if x) or None,
-        "ehid": rec.external_health_id,
+        "ehid": rec.external_health_id, "postal": rec.postal,
         "exclude": exclude,
     }
 
@@ -115,10 +122,11 @@ def score_probe(conn: psycopg.Connection, model: PairModel, rec: NormalisedRecor
     # one record table holding the probe (id -1) and its candidates, so pair_features can index both sides
     combined = F.Records([probe_row(conn, rec)] + F.fetch_rows(conn, ids=ids))
     X = F.pair_features(combined, [-1] * len(ids), ids, model.stats)
-    scores = model.score(X)
+    raw = model.raw(X)
+    scores = model.calibrate(raw)
     ent = entity_of(conn, ids)
-    out = [Candidate(rid, float(s), cands[rid], ent.get(rid)) for rid, s in zip(ids, scores)]
-    out.sort(key=lambda c: -c.score)
+    out = [Candidate(rid, float(s), cands[rid], ent.get(rid), raw=float(r)) for rid, s, r in zip(ids, scores, raw)]
+    out.sort(key=lambda c: (-c.score, -(c.raw or 0.0)))
     if with_reasons:
         pos = {rid: k for k, rid in enumerate(ids)}
         top = out[:with_reasons]
