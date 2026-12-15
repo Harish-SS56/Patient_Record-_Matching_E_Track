@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "patient-linkage": {
+      "command": "python",
+      "args": ["-m", "linkage", "mcp"],
+      "env": {
+        "PYTHONPATH": "backend/src"
+      }
+    }
+  }
+}
