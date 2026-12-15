@@ -37,3 +37,15 @@ def test_blocking_report_recall():
     assert true_pair_set(true) == {(1, 2), (1, 3), (2, 3)}
     rep = blocking_report({(1, 2): 1, (1, 4): 2}, true, {"B1": 1, "B2": 2})
     assert isclose(rep["recall"], 1 / 3) and rep["candidate_pairs"] == 2
+
+
+def test_bootstrap_interval_contains_the_point_estimate_and_is_degenerate_when_perfect():
+    from linkage.evaluate import block_bootstrap
+
+    true = {i: i // 3 for i in range(300)}                           # 100 entities of 3 records
+    perfect = block_bootstrap(dict(true), true, n_boot=100)
+    assert perfect["f1"] == [1.0, 1.0]
+    pred = {i: (i // 3 if i % 30 else 999 + i) for i in range(300)}  # break one record out of every tenth entity
+    est = pairwise_prf(pred, true)["f1"]
+    lo, hi = block_bootstrap(pred, true, n_boot=300)["f1"]
+    assert lo <= est <= hi and hi - lo > 0

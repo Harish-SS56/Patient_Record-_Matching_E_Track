@@ -11,6 +11,26 @@ Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_lo
 | Model, connected components | 0.9931 | 0.9979 | **0.9955** |
 | Model + consistent clustering (shipped) | 0.9990 | 0.9974 | **0.9982** |
 
+95% bootstrap intervals for F1 (resampling blocks of records that share a predicted cluster or a true entity, so the dependence inside a cluster is respected):
+
+* E0: 0.7328 [0.7233, 0.7417]
+* E1: 0.9637 [0.9592, 0.9677]
+* model, components: 0.9955 [0.9938, 0.9972]
+* model + consistent clustering: 0.9982 [0.9975, 0.9989]
+
+## What human review buys
+
+163 candidate pairs fall inside the review band [0.306, 0.9]. With a correct reviewer who resolves the most uncertain pairs first, pairwise F1 becomes:
+
+| reviews | share of candidate pairs | precision | recall | F1 |
+|---|---|---|---|---|
+| 0 | 0.00% | 0.9990 | 0.9974 | 0.9982 |
+| 10 | 0.02% | 0.9992 | 0.9976 | 0.9984 |
+| 25 | 0.05% | 0.9994 | 0.9977 | 0.9986 |
+| 50 | 0.10% | 0.9994 | 0.9979 | 0.9987 |
+| 100 | 0.21% | 0.9994 | 0.9981 | 0.9987 |
+| 163 | 0.34% | 0.9998 | 0.9981 | 0.9989 |
+
 ## Blocking
 
 Recall of the candidate set: **0.9939** (25,707 true pairs, 48,347 candidates, reduction ratio 0.99976).
@@ -54,8 +74,8 @@ Recall of the candidate set: **0.9939** (25,707 true pairs, 48,347 candidates, r
 | family_typo | 19 | 29% | 0.87% |
 | addr_missing | 18 | 27% | 0.72% |
 | given_typo | 16 | 24% | 0.84% |
-| phone_typo | 15 | 23% | 1.43% |
 | swapped_names | 15 | 23% | 1.27% |
+| phone_typo | 15 | 23% | 1.43% |
 | old_address | 14 | 21% | 0.30% |
 | addr_typo | 13 | 20% | 0.67% |
 | placeholder | 12 | 18% | 1.53% |

@@ -78,3 +78,53 @@ def error_pairs(pred: Mapping[int, Hashable], true: Mapping[int, Hashable]) -> t
             if pred[a] != pred[b]:
                 fn.append((a, b))
     return fp, fn
+
+
+def block_bootstrap(pred: Mapping[int, Hashable], true: Mapping[int, Hashable], *, n_boot: int = 400, seed: int = 0) -> dict:
+    """95% confidence intervals for pairwise precision / recall / F1.
+
+    Records are grouped into blocks: connected components of "same predicted cluster OR same true entity". Every pair that
+    counts towards precision or recall lies inside one block, so the pair counts are exactly additive over blocks, and
+    resampling whole blocks with replacement is a valid bootstrap (it respects the dependence inside a cluster).
+    """
+    import numpy as np
+
+    ids = [i for i in pred if i in true]
+    parent = {i: i for i in ids}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    first_p: dict = {}
+    first_t: dict = {}
+    for i in ids:
+        for first, label in ((first_p, pred[i]), (first_t, true[i])):
+            j = first.setdefault(label, i)
+            if j != i:
+                parent[find(i)] = find(j)
+    block_of = {i: find(i) for i in ids}
+    n_ij, p_i, t_j = Counter(), Counter(), Counter()
+    for i in ids:
+        n_ij[(block_of[i], pred[i], true[i])] += 1
+        p_i[(block_of[i], pred[i])] += 1
+        t_j[(block_of[i], true[i])] += 1
+    blocks = {b: k for k, b in enumerate(sorted(set(block_of.values())))}
+    counts = np.zeros((len(blocks), 3))                       # tp, predicted pairs, true pairs
+    for (b, _, _), n in n_ij.items():
+        counts[blocks[b], 0] += comb(n, 2)
+    for (b, _), n in p_i.items():
+        counts[blocks[b], 1] += comb(n, 2)
+    for (b, _), n in t_j.items():
+        counts[blocks[b], 2] += comb(n, 2)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(counts), size=(n_boot, len(counts)))
+    tot = counts[idx].sum(axis=1)                              # (n_boot, 3)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        precision = np.where(tot[:, 1] > 0, tot[:, 0] / tot[:, 1], 1.0)
+        recall = np.where(tot[:, 2] > 0, tot[:, 0] / tot[:, 2], 1.0)
+        f1 = np.where(precision + recall > 0, 2 * precision * recall / (precision + recall), 0.0)
+    q = lambda a: [float(np.percentile(a, 2.5)), float(np.percentile(a, 97.5))]
+    return {"precision": q(precision), "recall": q(recall), "f1": q(f1), "blocks": len(counts), "n_boot": n_boot}

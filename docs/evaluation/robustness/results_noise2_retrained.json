@@ -1,0 +1,1582 @@
+{
+  "partition": "dev",
+  "model": "lgbm-cc7f87e4",
+  "thresholds": {
+    "t_link": 0.48,
+    "t_merge": 0.48,
+    "t_review_low": 0.312,
+    "t_review_high": 0.9,
+    "dev_f1": 0.9943064182194616
+  },
+  "records": 12091,
+  "candidate_pairs": 23705,
+  "blocking": {
+    "records": 12091,
+    "true_pairs": 15493,
+    "candidate_pairs": 23705,
+    "recall": 0.9736655263667463,
+    "precision": 0.6363636363636364,
+    "reduction_ratio": 0.9996756742483369,
+    "passes": {
+      "B1": {
+        "pairs": 14912,
+        "recall": 0.7316207319434583,
+        "precision": 0.7601260729613734,
+        "only_this_pass": 72
+      },
+      "B2": {
+        "pairs": 8912,
+        "recall": 0.5741947976505518,
+        "precision": 0.9982046678635548,
+        "only_this_pass": 7
+      },
+      "B3": {
+        "pairs": 11334,
+        "recall": 0.5249467501452268,
+        "precision": 0.7175754367390154,
+        "only_this_pass": 479
+      },
+      "B4": {
+        "pairs": 4787,
+        "recall": 0.24340024527205834,
+        "precision": 0.7877585126383957,
+        "only_this_pass": 88
+      },
+      "B5": {
+        "pairs": 480,
+        "recall": 0.008907248434776995,
+        "precision": 0.2875,
+        "only_this_pass": 138
+      },
+      "B6": {
+        "pairs": 10350,
+        "recall": 0.6497773187891306,
+        "precision": 0.9726570048309179,
+        "only_this_pass": 472
+      },
+      "B7": {
+        "pairs": 11972,
+        "recall": 0.7385270767443362,
+        "precision": 0.9557300367524223,
+        "only_this_pass": 104
+      },
+      "B8": {
+        "pairs": 909,
+        "recall": 0.05479894145743239,
+        "precision": 0.933993399339934,
+        "only_this_pass": 319
+      }
+    }
+  },
+  "E0_exact_match": {
+    "precision": 0.9998208527409531,
+    "recall": 0.36022719938036535,
+    "f1": 0.529632265717675,
+    "tp": 5581,
+    "fp": 1,
+    "fn": 9912,
+    "records": 12091,
+    "pred_groups": 8575,
+    "true_groups": 4614
+  },
+  "E1_rules": {
+    "precision": 0.9545211342964152,
+    "recall": 0.9211902149357775,
+    "f1": 0.9375595335851535,
+    "tp": 14272,
+    "fp": 680,
+    "fn": 1221,
+    "records": 12091,
+    "pred_groups": 5028,
+    "true_groups": 4614,
+    "threshold": 0.6
+  },
+  "E2_model_components_only": {
+    "precision": 0.977807452626224,
+    "recall": 0.9925127476925063,
+    "f1": 0.9851052243825875,
+    "tp": 15377,
+    "fp": 349,
+    "fn": 116,
+    "records": 12091,
+    "pred_groups": 4628,
+    "true_groups": 4614
+  },
+  "E2_model_consistent_clusters": {
+    "precision": 0.9966923925027563,
+    "recall": 0.9919318401858904,
+    "f1": 0.9943064182194616,
+    "tp": 15368,
+    "fp": 51,
+    "fn": 125,
+    "records": 12091,
+    "pred_groups": 4650,
+    "true_groups": 4614,
+    "threshold": 0.48,
+    "components_split": 22,
+    "components_over_25": 0
+  },
+  "pair_level": {
+    "positives": 15085,
+    "predicted_positive": 15146,
+    "true_positive": 15056,
+    "precision": 0.9940578370526871,
+    "recall": 0.9980775604905535
+  },
+  "error_analysis": {
+    "false_positive_pairs": 51,
+    "false_negative_pairs": 125,
+    "true_pairs": 15493,
+    "fp_by_lookalike": {
+      "twin": 29,
+      "jr_sr": 6,
+      "family": 5,
+      "family + same name": 4,
+      "jr_sr + same name": 3,
+      "twin + same name": 2,
+      "different household": 2
+    },
+    "fn_by_cause": {
+      "not proposed by blocking": 110,
+      "scored below threshold": 9,
+      "scored above threshold but split by clustering": 6
+    },
+    "fn_by_noise_tag": [
+      {
+        "tag": "phone_missing",
+        "missed_pairs": 72,
+        "share_of_misses": 0.576,
+        "miss_rate_when_present": 0.013181984621017943
+      },
+      {
+        "tag": "initial_given",
+        "missed_pairs": 60,
+        "share_of_misses": 0.48,
+        "miss_rate_when_present": 0.026833631484794274
+      },
+      {
+        "tag": "dob_missing",
+        "missed_pairs": 54,
+        "share_of_misses": 0.432,
+        "miss_rate_when_present": 0.04847396768402154
+      },
+      {
+        "tag": "family_typo",
+        "missed_pairs": 52,
+        "share_of_misses": 0.416,
+        "miss_rate_when_present": 0.021541010770505385
+      },
+      {
+        "tag": "given_typo",
+        "missed_pairs": 42,
+        "share_of_misses": 0.336,
+        "miss_rate_when_present": 0.0206794682422452
+      },
+      {
+        "tag": "addr_missing",
+        "missed_pairs": 39,
+        "share_of_misses": 0.312,
+        "miss_rate_when_present": 0.013211382113821139
+      },
+      {
+        "tag": "member_missing",
+        "missed_pairs": 35,
+        "share_of_misses": 0.28,
+        "miss_rate_when_present": 0.014279885760913913
+      },
+      {
+        "tag": "nickname",
+        "missed_pairs": 33,
+        "share_of_misses": 0.264,
+        "miss_rate_when_present": 0.013574660633484163
+      },
+      {
+        "tag": "dob_year",
+        "missed_pairs": 27,
+        "share_of_misses": 0.216,
+        "miss_rate_when_present": 0.04285714285714286
+      },
+      {
+        "tag": "swapped_names",
+        "missed_pairs": 26,
+        "share_of_misses": 0.208,
+        "miss_rate_when_present": 0.01904761904761905
+      },
+      {
+        "tag": "old_phone",
+        "missed_pairs": 26,
+        "share_of_misses": 0.208,
+        "miss_rate_when_present": 0.01882693700217234
+      },
+      {
+        "tag": "placeholder",
+        "missed_pairs": 26,
+        "share_of_misses": 0.208,
+        "miss_rate_when_present": 0.026804123711340205
+      }
+    ],
+    "fn_by_source_pair": {
+      "PHARM / PHARM": 36,
+      "CLINIC / PHARM": 18,
+      "CLINIC / CLINIC": 17,
+      "HOSP / PHARM": 13,
+      "CLAIMS / PHARM": 12,
+      "HOSP / HOSP": 11,
+      "CLAIMS / CLINIC": 7,
+      "CLINIC / HOSP": 7,
+      "CLAIMS / HOSP": 3,
+      "CLAIMS / CLAIMS": 1
+    },
+    "fp_by_source_pair": {
+      "HOSP / PHARM": 20,
+      "PHARM / PHARM": 8,
+      "CLAIMS / PHARM": 7,
+      "CLINIC / PHARM": 6,
+      "CLINIC / CLINIC": 5,
+      "CLINIC / HOSP": 2,
+      "CLAIMS / HOSP": 2,
+      "HOSP / HOSP": 1
+    },
+    "fp_examples": [
+      {
+        "a": {
+          "record_id": 14132,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 95061,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 1.0,
+        "tags": [
+          "nickname",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 103412,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": null,
+          "city": null,
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 1.0,
+        "tags": [
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 75445,
+          "given": "tim",
+          "family": "kking",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 95061,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 1.0,
+        "tags": [
+          "family_typo",
+          "nickname",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 95061,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 103412,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": null,
+          "city": null,
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 1.0,
+        "tags": [
+          "nickname",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 14132,
+          "given": "tim",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 0.9942922374429224,
+        "tags": [
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 75445,
+          "given": "tim",
+          "family": "kking",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false positive",
+        "score": 0.9942922374429224,
+        "tags": [
+          "family_typo",
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 38769,
+          "given": "rebecca",
+          "family": "gardner",
+          "middle": null,
+          "dob": "2018-09-06",
+          "sex": "F",
+          "phone": null,
+          "street": "1364 douglas alley",
+          "city": "monicaberg",
+          "postal": "62718"
+        },
+        "b": {
+          "record_id": 47308,
+          "given": "r",
+          "family": "gardner",
+          "middle": null,
+          "dob": "2018-09-06",
+          "sex": "F",
+          "phone": "2113518222",
+          "street": "6430 erik pl",
+          "city": "monicaberg",
+          "postal": "62718"
+        },
+        "kind": "false positive",
+        "score": 0.9938271604938271,
+        "tags": [
+          "initial_given",
+          "old_address",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 39046,
+          "given": "thomas",
+          "family": "johnston",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": "M",
+          "phone": "9339612406",
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "b": {
+          "record_id": 81643,
+          "given": "t",
+          "family": "johnston",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": null,
+          "phone": null,
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "kind": "false positive",
+        "score": 0.9938271604938271,
+        "tags": [
+          "gender_missing",
+          "initial_given",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 46586,
+          "given": "tom",
+          "family": "johsnton",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": "M",
+          "phone": "9339612406",
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "b": {
+          "record_id": 81643,
+          "given": "t",
+          "family": "johnston",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": null,
+          "phone": null,
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "kind": "false positive",
+        "score": 0.9938271604938271,
+        "tags": [
+          "family_typo",
+          "gender_missing",
+          "initial_given",
+          "nickname",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 61812,
+          "given": "tommy",
+          "family": "johnston",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": "M",
+          "phone": "9339612406",
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "b": {
+          "record_id": 81643,
+          "given": "t",
+          "family": "johnston",
+          "middle": null,
+          "dob": "2024-01-13",
+          "sex": null,
+          "phone": null,
+          "street": "1056 hayes station",
+          "city": "south kenneth",
+          "postal": "19119"
+        },
+        "kind": "false positive",
+        "score": 0.9938271604938271,
+        "tags": [
+          "gender_missing",
+          "initial_given",
+          "nickname",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 39295,
+          "given": "nicole",
+          "family": "perez",
+          "middle": null,
+          "dob": "1965-01-16",
+          "sex": "F",
+          "phone": null,
+          "street": "6891 miller knolls",
+          "city": "port ericfort",
+          "postal": "87544"
+        },
+        "b": {
+          "record_id": 63741,
+          "given": "natlaie",
+          "family": "perez",
+          "middle": "M",
+          "dob": "1965-01-16",
+          "sex": "F",
+          "phone": null,
+          "street": "6891 miller knolls",
+          "city": "port ericfort",
+          "postal": "87544"
+        },
+        "kind": "false positive",
+        "score": 0.9722222222222222,
+        "tags": [
+          "given_typo",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 44510,
+          "given": "xontractor",
+          "family": "janaki",
+          "middle": null,
+          "dob": "2015-03-14",
+          "sex": "F",
+          "phone": "9017603531",
+          "street": "195 patla st",
+          "city": "khandwa",
+          "postal": "957624"
+        },
+        "b": {
+          "record_id": 57745,
+          "given": "contracor",
+          "family": "ijaya",
+          "middle": null,
+          "dob": "2011-03-15",
+          "sex": "F",
+          "phone": "9017603531",
+          "street": "195 patlla st",
+          "city": "khandwa",
+          "postal": "957624"
+        },
+        "kind": "false positive",
+        "score": 0.9722222222222222,
+        "tags": [
+          "addr_typo",
+          "family_typo",
+          "swapped_names"
+        ]
+      }
+    ],
+    "fn_examples": [
+      {
+        "a": {
+          "record_id": 19268,
+          "given": "tyler",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false negative",
+        "score": 1.0,
+        "tags": [
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 21404,
+          "given": "tyler",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false negative",
+        "score": 1.0,
+        "tags": [
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 28957,
+          "given": "king",
+          "family": "tyler",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false negative",
+        "score": 1.0,
+        "tags": [
+          "initial_given",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 32139,
+          "given": "tyler",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "b": {
+          "record_id": 36914,
+          "given": "t",
+          "family": "king",
+          "middle": null,
+          "dob": "2020-12-14",
+          "sex": "M",
+          "phone": "2616560862",
+          "street": "984 carmen field",
+          "city": "west ryan",
+          "postal": "97763"
+        },
+        "kind": "false negative",
+        "score": 1.0,
+        "tags": [
+          "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 51226,
+          "given": "may",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "b": {
+          "record_id": 55662,
+          "given": "amy",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": "7809991999",
+          "street": "3597 wallace center",
+          "city": "south jasmine",
+          "postal": "86061"
+        },
+        "kind": "false negative",
+        "score": 0.625,
+        "tags": [
+          "addr_missing",
+          "given_typo",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 38963,
+          "given": "alex",
+          "family": "duncan",
+          "middle": null,
+          "dob": "1993-01-06",
+          "sex": "M",
+          "phone": "6294157010",
+          "street": "825 jennings parkwah",
+          "city": "west jennifer",
+          "postal": "39349"
+        },
+        "b": {
+          "record_id": 52353,
+          "given": "duncan",
+          "family": "xander",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": "6294157010",
+          "street": "2800 mason freeway",
+          "city": "caitlynville",
+          "postal": "68047"
+        },
+        "kind": "false negative",
+        "score": 0.5652173913043478,
+        "tags": [
+          "addr_typo",
+          "dob_missing",
+          "member_typo",
+          "nickname",
+          "old_address",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 28232,
+          "given": "amy",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": "7809991999",
+          "street": "3597 wallace center",
+          "city": "south jasmine",
+          "postal": "86061"
+        },
+        "b": {
+          "record_id": 51226,
+          "given": "may",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.3125,
+        "tags": [
+          "addr_missing",
+          "given_typo",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 93487,
+          "given": "jess",
+          "family": "barret",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": "9623228249",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "b": {
+          "record_id": 94614,
+          "given": "jess",
+          "family": "barrett",
+          "middle": null,
+          "dob": "2025-06-14",
+          "sex": "F",
+          "phone": "4575427714",
+          "street": "4581 velez branch",
+          "city": "lake cynthia",
+          "postal": "39883"
+        },
+        "kind": "false negative",
+        "score": 0.22448979591836735,
+        "tags": [
+          "addr_missing",
+          "family_phonetic",
+          "nickname",
+          "old_phone",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 93487,
+          "given": "jess",
+          "family": "barret",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": "9623228249",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "b": {
+          "record_id": 113583,
+          "given": "barrett",
+          "family": "jessica",
+          "middle": null,
+          "dob": "2025-06-14",
+          "sex": "F",
+          "phone": "4575427714",
+          "street": null,
+          "city": null,
+          "postal": "39883"
+        },
+        "kind": "false negative",
+        "score": 0.22448979591836735,
+        "tags": [
+          "addr_missing",
+          "family_phonetic",
+          "nickname",
+          "old_phone",
+          "placeholder",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 22200,
+          "given": "amy",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": null,
+          "street": "3597 wallace center",
+          "city": "south jasmine",
+          "postal": "86061"
+        },
+        "b": {
+          "record_id": 51226,
+          "given": "may",
+          "family": "dennis",
+          "middle": null,
+          "dob": "1971-07-08",
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.22448979591836735,
+        "tags": [
+          "addr_missing",
+          "given_typo",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 52353,
+          "given": "duncan",
+          "family": "xander",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": "6294157010",
+          "street": "2800 mason freeway",
+          "city": "caitlynville",
+          "postal": "68047"
+        },
+        "b": {
+          "record_id": 83170,
+          "given": "alexandar",
+          "family": "duncan",
+          "middle": null,
+          "dob": "1993-01-06",
+          "sex": "M",
+          "phone": "6294157010",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.22448979591836735,
+        "tags": [
+          "addr_missing",
+          "dob_missing",
+          "given_phonetic",
+          "nickname",
+          "old_address",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 93487,
+          "given": "jess",
+          "family": "barret",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": "9623228249",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "b": {
+          "record_id": 110972,
+          "given": "jessie",
+          "family": "barrett",
+          "middle": null,
+          "dob": "2025-06-14",
+          "sex": "F",
+          "phone": "4575472714",
+          "street": null,
+          "city": null,
+          "postal": "39883"
+        },
+        "kind": "false negative",
+        "score": 0.07272727272727272,
+        "tags": [
+          "addr_missing",
+          "family_phonetic",
+          "nickname",
+          "old_phone",
+          "phone_typo",
+          "placeholder"
+        ]
+      }
+    ]
+  },
+  "ci": {
+    "E0_exact_match": {
+      "precision": [
+        0.9992779358828566,
+        1.0
+      ],
+      "recall": [
+        0.3481449454860057,
+        0.3767370130526963
+      ],
+      "f1": [
+        0.5164311935345721,
+        0.5471597134076963
+      ],
+      "blocks": 4613,
+      "n_boot": 400
+    },
+    "E1_rules": {
+      "precision": [
+        0.9409537947696631,
+        0.9667797102038262
+      ],
+      "recall": [
+        0.9131110646414167,
+        0.9292694669391678
+      ],
+      "f1": [
+        0.9304020722818291,
+        0.9445126094471621
+      ],
+      "blocks": 4528,
+      "n_boot": 400
+    },
+    "E2_model_components_only": {
+      "precision": [
+        0.968210749524574,
+        0.9866202221590051
+      ],
+      "recall": [
+        0.9898516780408542,
+        0.9949277134815592
+      ],
+      "f1": [
+        0.9798689451771792,
+        0.9901416167481298
+      ],
+      "blocks": 4582,
+      "n_boot": 400
+    },
+    "E2_model_consistent_clusters": {
+      "precision": [
+        0.9938621861669527,
+        0.9986578079656434
+      ],
+      "recall": [
+        0.9889322427921647,
+        0.9945484935488499
+      ],
+      "f1": [
+        0.991998426480653,
+        0.9959158968873545
+      ],
+      "blocks": 4601,
+      "n_boot": 400
+    }
+  },
+  "curves": {
+    "threshold_sweep": [
+      {
+        "t": 0.1,
+        "precision": 0.97535,
+        "recall": 0.99329,
+        "f1": 0.98423
+      },
+      {
+        "t": 0.12,
+        "precision": 0.97665,
+        "recall": 0.99329,
+        "f1": 0.9849
+      },
+      {
+        "t": 0.14,
+        "precision": 0.97838,
+        "recall": 0.99329,
+        "f1": 0.98578
+      },
+      {
+        "t": 0.16,
+        "precision": 0.98282,
+        "recall": 0.99329,
+        "f1": 0.98803
+      },
+      {
+        "t": 0.18,
+        "precision": 0.98282,
+        "recall": 0.99329,
+        "f1": 0.98803
+      },
+      {
+        "t": 0.2,
+        "precision": 0.98401,
+        "recall": 0.99329,
+        "f1": 0.98863
+      },
+      {
+        "t": 0.22,
+        "precision": 0.98477,
+        "recall": 0.99329,
+        "f1": 0.98901
+      },
+      {
+        "t": 0.24,
+        "precision": 0.98589,
+        "recall": 0.99251,
+        "f1": 0.98919
+      },
+      {
+        "t": 0.26,
+        "precision": 0.98919,
+        "recall": 0.99251,
+        "f1": 0.99085
+      },
+      {
+        "t": 0.28,
+        "precision": 0.9913,
+        "recall": 0.99251,
+        "f1": 0.9919
+      },
+      {
+        "t": 0.3,
+        "precision": 0.9913,
+        "recall": 0.99251,
+        "f1": 0.9919
+      },
+      {
+        "t": 0.32,
+        "precision": 0.9936,
+        "recall": 0.99251,
+        "f1": 0.99306
+      },
+      {
+        "t": 0.34,
+        "precision": 0.9936,
+        "recall": 0.99251,
+        "f1": 0.99306
+      },
+      {
+        "t": 0.36,
+        "precision": 0.9936,
+        "recall": 0.99251,
+        "f1": 0.99306
+      },
+      {
+        "t": 0.38,
+        "precision": 0.99437,
+        "recall": 0.99251,
+        "f1": 0.99344
+      },
+      {
+        "t": 0.4,
+        "precision": 0.99489,
+        "recall": 0.99219,
+        "f1": 0.99354
+      },
+      {
+        "t": 0.42,
+        "precision": 0.99643,
+        "recall": 0.99193,
+        "f1": 0.99418
+      },
+      {
+        "t": 0.44,
+        "precision": 0.99669,
+        "recall": 0.99193,
+        "f1": 0.99431
+      },
+      {
+        "t": 0.46,
+        "precision": 0.99669,
+        "recall": 0.99193,
+        "f1": 0.99431
+      },
+      {
+        "t": 0.48,
+        "precision": 0.99669,
+        "recall": 0.99193,
+        "f1": 0.99431
+      },
+      {
+        "t": 0.5,
+        "precision": 0.99682,
+        "recall": 0.9918,
+        "f1": 0.99431
+      },
+      {
+        "t": 0.52,
+        "precision": 0.99682,
+        "recall": 0.99167,
+        "f1": 0.99424
+      },
+      {
+        "t": 0.54,
+        "precision": 0.99695,
+        "recall": 0.99129,
+        "f1": 0.99411
+      },
+      {
+        "t": 0.56,
+        "precision": 0.99695,
+        "recall": 0.99129,
+        "f1": 0.99411
+      },
+      {
+        "t": 0.58,
+        "precision": 0.99721,
+        "recall": 0.99103,
+        "f1": 0.99411
+      },
+      {
+        "t": 0.6,
+        "precision": 0.99721,
+        "recall": 0.99083,
+        "f1": 0.99401
+      },
+      {
+        "t": 0.62,
+        "precision": 0.99721,
+        "recall": 0.99083,
+        "f1": 0.99401
+      },
+      {
+        "t": 0.64,
+        "precision": 0.99721,
+        "recall": 0.99064,
+        "f1": 0.99391
+      },
+      {
+        "t": 0.66,
+        "precision": 0.99721,
+        "recall": 0.99025,
+        "f1": 0.99372
+      },
+      {
+        "t": 0.68,
+        "precision": 0.9972,
+        "recall": 0.98993,
+        "f1": 0.99355
+      },
+      {
+        "t": 0.7,
+        "precision": 0.99844,
+        "recall": 0.98916,
+        "f1": 0.99377
+      },
+      {
+        "t": 0.72,
+        "precision": 0.99902,
+        "recall": 0.98864,
+        "f1": 0.9938
+      },
+      {
+        "t": 0.74,
+        "precision": 0.99954,
+        "recall": 0.98812,
+        "f1": 0.9938
+      },
+      {
+        "t": 0.76,
+        "precision": 0.99954,
+        "recall": 0.98812,
+        "f1": 0.9938
+      },
+      {
+        "t": 0.78,
+        "precision": 0.99954,
+        "recall": 0.98793,
+        "f1": 0.9937
+      },
+      {
+        "t": 0.8,
+        "precision": 0.99954,
+        "recall": 0.98593,
+        "f1": 0.99269
+      },
+      {
+        "t": 0.82,
+        "precision": 0.99954,
+        "recall": 0.9847,
+        "f1": 0.99207
+      },
+      {
+        "t": 0.84,
+        "precision": 0.99954,
+        "recall": 0.98451,
+        "f1": 0.99197
+      },
+      {
+        "t": 0.86,
+        "precision": 0.99954,
+        "recall": 0.98367,
+        "f1": 0.99154
+      },
+      {
+        "t": 0.88,
+        "precision": 0.99954,
+        "recall": 0.98135,
+        "f1": 0.99036
+      },
+      {
+        "t": 0.9,
+        "precision": 0.99954,
+        "recall": 0.97857,
+        "f1": 0.98894
+      },
+      {
+        "t": 0.92,
+        "precision": 0.99954,
+        "recall": 0.97567,
+        "f1": 0.98746
+      },
+      {
+        "t": 0.94,
+        "precision": 0.99953,
+        "recall": 0.97102,
+        "f1": 0.98507
+      },
+      {
+        "t": 0.96,
+        "precision": 0.99953,
+        "recall": 0.96314,
+        "f1": 0.981
+      },
+      {
+        "t": 0.98,
+        "precision": 0.99952,
+        "recall": 0.94823,
+        "f1": 0.9732
+      }
+    ],
+    "pr_curve": [
+      {
+        "precision": 0.63636,
+        "recall": 1.0
+      },
+      {
+        "precision": 0.97955,
+        "recall": 1.0
+      },
+      {
+        "precision": 0.98293,
+        "recall": 0.99987
+      },
+      {
+        "precision": 0.98299,
+        "recall": 0.99987
+      },
+      {
+        "precision": 0.98305,
+        "recall": 0.99987
+      },
+      {
+        "precision": 0.9862,
+        "recall": 0.9998
+      },
+      {
+        "precision": 0.98788,
+        "recall": 0.9998
+      },
+      {
+        "precision": 0.98931,
+        "recall": 0.9996
+      },
+      {
+        "precision": 0.98957,
+        "recall": 0.9996
+      },
+      {
+        "precision": 0.98956,
+        "recall": 0.99954
+      },
+      {
+        "precision": 0.9923,
+        "recall": 0.99907
+      },
+      {
+        "precision": 0.99321,
+        "recall": 0.99874
+      },
+      {
+        "precision": 0.99406,
+        "recall": 0.99808
+      },
+      {
+        "precision": 0.99458,
+        "recall": 0.99755
+      },
+      {
+        "precision": 0.99543,
+        "recall": 0.99669
+      },
+      {
+        "precision": 0.99543,
+        "recall": 0.99662
+      },
+      {
+        "precision": 0.99543,
+        "recall": 0.99655
+      },
+      {
+        "precision": 0.99582,
+        "recall": 0.99529
+      },
+      {
+        "precision": 0.99582,
+        "recall": 0.99523
+      },
+      {
+        "precision": 0.99582,
+        "recall": 0.99509
+      },
+      {
+        "precision": 0.99589,
+        "recall": 0.99509
+      },
+      {
+        "precision": 0.99714,
+        "recall": 0.99304
+      },
+      {
+        "precision": 0.99714,
+        "recall": 0.99297
+      },
+      {
+        "precision": 0.99747,
+        "recall": 0.99165
+      },
+      {
+        "precision": 0.99753,
+        "recall": 0.98986
+      },
+      {
+        "precision": 0.99792,
+        "recall": 0.98648
+      },
+      {
+        "precision": 0.99792,
+        "recall": 0.98641
+      },
+      {
+        "precision": 0.99792,
+        "recall": 0.98634
+      },
+      {
+        "precision": 0.99871,
+        "recall": 0.97269
+      },
+      {
+        "precision": 0.99929,
+        "recall": 0.93
+      },
+      {
+        "precision": 0.99963,
+        "recall": 0.88963
+      },
+      {
+        "precision": 0.99962,
+        "recall": 0.86125
+      },
+      {
+        "precision": 1.0,
+        "recall": 0.0
+      }
+    ],
+    "reliability": [
+      {
+        "predicted": 0.1129,
+        "observed": 0.1092,
+        "pairs": 9666
+      },
+      {
+        "predicted": 0.9959,
+        "observed": 0.9952,
+        "pairs": 1042
+      },
+      {
+        "predicted": 1.0,
+        "observed": 0.9996,
+        "pairs": 12997
+      }
+    ],
+    "review_workload": {
+      "band": [
+        0.312,
+        0.9
+      ],
+      "pairs_in_band": 166,
+      "records": 12091,
+      "curve": [
+        {
+          "reviews": 0,
+          "share_of_candidate_pairs": 0.0,
+          "precision": 0.99669,
+          "recall": 0.99193,
+          "f1": 0.99431
+        },
+        {
+          "reviews": 10,
+          "share_of_candidate_pairs": 0.00042,
+          "precision": 0.99708,
+          "recall": 0.99193,
+          "f1": 0.9945
+        },
+        {
+          "reviews": 25,
+          "share_of_candidate_pairs": 0.00105,
+          "precision": 0.9976,
+          "recall": 0.99206,
+          "f1": 0.99482
+        },
+        {
+          "reviews": 50,
+          "share_of_candidate_pairs": 0.00211,
+          "precision": 0.99799,
+          "recall": 0.99225,
+          "f1": 0.99511
+        },
+        {
+          "reviews": 100,
+          "share_of_candidate_pairs": 0.00422,
+          "precision": 0.9989,
+          "recall": 0.99225,
+          "f1": 0.99556
+        },
+        {
+          "reviews": 166,
+          "share_of_candidate_pairs": 0.007,
+          "precision": 0.99954,
+          "recall": 0.99225,
+          "f1": 0.99589
+        }
+      ]
+    }
+  }
+}

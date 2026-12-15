@@ -76,11 +76,12 @@ def cmd_evaluate(args) -> int:
     with _conn() as conn:
         model = training.load_active_model(conn)
         res = report.evaluate_partition(conn, model, args.partition, final=args.final)
-    out_dir = config.DOCS_DIR / "evaluation"
+    out_dir = Path(args.out_dir) if args.out_dir else config.DOCS_DIR / "evaluation"
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"results_{args.partition}.json"
+    tag = args.tag or args.partition
+    path = out_dir / f"results_{tag}.json"
     path.write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
-    (out_dir / f"error_analysis_{args.partition}.md").write_text(report.to_markdown(res), encoding="utf-8")
+    (out_dir / f"error_analysis_{tag}.md").write_text(report.to_markdown(res), encoding="utf-8")
     for k in ("E0_exact_match", "E1_rules", "E2_model_components_only", "E2_model_consistent_clusters"):
         m = res[k]
         print(f"{k:32s} P={m['precision']:.4f} R={m['recall']:.4f} F1={m['f1']:.4f}")
@@ -159,6 +160,17 @@ def cmd_openapi(args) -> int:
     return 0
 
 
+def cmd_robustness(args) -> int:
+    from . import robustness
+
+    levels = args.levels.split(",") if args.levels else list(robustness.LEVELS)
+    if args.summary_only:
+        robustness.summarise()
+    else:
+        robustness.run(levels, records=args.records, retrain=not args.no_retrain)
+    return 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -196,6 +208,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("evaluate", help="evaluation report for a partition (E0, E1, model, error analysis)")
     s.add_argument("--partition", default="dev", choices=["calib", "dev", "test"])
     s.add_argument("--final", action="store_true", help="required to score the sealed test partition")
+    s.add_argument("--tag", help="name of the output files (default: the partition name)")
+    s.add_argument("--out-dir", help="directory for the results (default: docs/evaluation)")
     s.set_defaults(func=cmd_evaluate)
 
     s = sub.add_parser("cluster", help="score + cluster a partition and write entities and links to the database")
@@ -215,6 +229,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("openapi", help="write the OpenAPI document to docs/api/openapi.json (input of the UI client)")
     s.set_defaults(func=cmd_openapi)
+
+    s = sub.add_parser("robustness", help="evaluate on harder generated datasets (noise x1.5/2/3, more look-alikes)")
+    s.add_argument("--levels", help="comma separated subset of noise1.5,noise2,noise3,hard (default: all)")
+    s.add_argument("--records", type=int, default=120_000)
+    s.add_argument("--no-retrain", action="store_true")
+    s.add_argument("--summary-only", action="store_true")
+    s.set_defaults(func=cmd_robustness)
 
     s = sub.add_parser("serve", help="run the API (and the built React app, if frontend/dist exists)")
     s.add_argument("--host", default="127.0.0.1")
