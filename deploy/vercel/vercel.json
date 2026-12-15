@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{backend/models/**,backend/db/**,docs/**,frontend/dist/**,lib/**,README.md,DATA.md}",
+      "maxDuration": 60
+    }
+  }
+}

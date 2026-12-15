@@ -3,7 +3,7 @@
 Value Health AI/ML Hackathon 2027. Decide which records across several source systems describe the same person, link
 them into entities, keep the links explainable, and let a reviewer fix the uncertain ones.
 
-**Deployed URL:** none. The repository is the submission; every command below runs locally (Docker, or PostgreSQL 17 and Python 3.11).
+**Deployed URL:** https://patient-record-matching.vercel.app (API and UI on Vercel, data in Neon; sign-in is switched on, ask the team for a login). The repository is the submission and is what the URL serves; how it is hosted is in [`deploy/vercel/`](deploy/vercel/README.md). Everything also runs locally (Docker, or PostgreSQL 17 and Python 3.11), see below.
 
 ## Approach
 
