@@ -126,5 +126,7 @@ def block_bootstrap(pred: Mapping[int, Hashable], true: Mapping[int, Hashable], 
         precision = np.where(tot[:, 1] > 0, tot[:, 0] / tot[:, 1], 1.0)
         recall = np.where(tot[:, 2] > 0, tot[:, 0] / tot[:, 2], 1.0)
         f1 = np.where(precision + recall > 0, 2 * precision * recall / (precision + recall), 0.0)
-    q = lambda a: [float(np.percentile(a, 2.5)), float(np.percentile(a, 97.5))]
+    def q(a):
+        return [float(np.percentile(a, 2.5)), float(np.percentile(a, 97.5))]
+
     return {"precision": q(precision), "recall": q(recall), "f1": q(f1), "blocks": len(counts), "n_boot": n_boot}

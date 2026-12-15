@@ -92,7 +92,7 @@ def find_candidates(conn: psycopg.Connection, rec: NormalisedRecord, *, exclude:
     """record_id -> bit mask of the blocking passes that proposed it."""
     conn.execute("SELECT set_config('pg_trgm.similarity_threshold', %s, true)", (str(trigram_similarity),))
     rows = conn.execute(CANDIDATE_SQL, _params(rec, exclude)).fetchall()
-    return {rid: passes for rid, passes in rows}
+    return dict(rows)
 
 
 def probe_row(conn: psycopg.Connection, rec: NormalisedRecord, probe_id: int = -1) -> tuple:

@@ -320,6 +320,7 @@ def test_clean_street_expands_abbreviations_and_drops_units():
     a = N.clean_street("2359 Anne Motorway")
     b = N.clean_street("2359 ANNE Mtwy.")
     assert a is not None and a.startswith("2359 anne")
+    assert b == "2359 anne mtwy"                            # an abbreviation not in the table is kept: lower-cased, dot dropped
     assert N.clean_street("1379 Rachel Spurs #27") == N.clean_street("1379 Rachel Spurs")
     assert N.clean_street("UNKNOWN") is None                # HOSP placeholder
 

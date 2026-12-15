@@ -17,7 +17,7 @@ COLUMNS = ("source_system_id, source_record_key, ingest_batch, partition, record
 
 
 def source_ids(conn: psycopg.Connection) -> dict[str, int]:
-    return {code: sid for code, sid in conn.execute("SELECT code, source_system_id FROM source_system")}
+    return dict(conn.execute("SELECT code, source_system_id FROM source_system").fetchall())
 
 
 def _row(rec: NormalisedRecord, sid: int, batch: str, partition: str | None) -> tuple:

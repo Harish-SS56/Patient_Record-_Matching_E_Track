@@ -57,7 +57,9 @@ def test_blocking_proposes_typo_nickname_and_swapped_pairs_but_not_strangers(con
     stranger = _add(conn, "R5", "Priya", "Nair", date(1962, 2, 2))
     blocking.generate_candidates(conn, None, log=lambda *_: None)
     pairs = {(a, b) for a, b in conn.execute("SELECT record_a, record_b FROM candidate_pair").fetchall()}
-    key = lambda x, y: (min(x, y), max(x, y))
+    def key(x, y):
+        return (min(x, y), max(x, y))
+
     assert key(base, nick) in pairs
     assert key(base, typo) in pairs
     assert key(base, swap) in pairs

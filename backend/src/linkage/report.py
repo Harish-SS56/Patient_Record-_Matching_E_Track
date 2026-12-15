@@ -133,7 +133,7 @@ def curves(frame: PairFrame, scores: np.ndarray, y: np.ndarray, labels: dict[int
 
     t = model.thresholds
     out: dict = {}
-    sweep = sweep_threshold(frame, scores, labels, model.score, model.stats, [x for x in THRESHOLD_GRID], refine=True)
+    sweep = sweep_threshold(frame, scores, labels, model.score, model.stats, list(THRESHOLD_GRID), refine=True)
     out["threshold_sweep"] = [{k: (round(v, 5) if isinstance(v, float) else v) for k, v in r.items()
                                if k in ("t", "precision", "recall", "f1")} for r in sweep]
     prec, rec, thr = precision_recall_curve(y, scores)

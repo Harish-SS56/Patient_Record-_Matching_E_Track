@@ -103,7 +103,9 @@ def summarise(log=print) -> dict:
              "block-bootstrap intervals. Datasets come from `data_generation/synth/stress.py` (different seeds, so no overlap with "
              "the main data).", "",
              "| data | records | blocking recall | E0 exact | E1 rules | shipped model | retrained |", "|---|---|---|---|---|---|---|"]
-    ci = lambda v: f" [{v[0]:.4f}, {v[1]:.4f}]" if v else ""
+    def ci(v):
+        return f" [{v[0]:.4f}, {v[1]:.4f}]" if v else ""
+
     for t in table:
         lines.append(f"| {t['label']} | {t['records']:,} | {t['blocking_recall']:.4f} | {t['E0']:.4f} | {t['E1']:.4f} | "
                      f"**{t['model']:.4f}**{ci(t['model_ci'])} | " + (f"{t['retrained']:.4f}{ci(t['retrained_ci'])}" if t['retrained'] is not None else "-") + " |")

@@ -143,7 +143,9 @@ def test_review_queue_breaks_ties_between_equal_calibrated_scores_by_the_raw_sco
                      "VALUES (%s, %s, 1, %s, %s, %s)", (min(a, b), max(a, b), s, r, mv))
     total, pairs = review.queue_pairs(conn, mv, thresholds, limit=10)
     order = [(a, b) for a, b, _s, _why in pairs]
-    key = lambda x, y: (min(x, y), max(x, y))
+    def key(x, y):
+        return (min(x, y), max(x, y))
+
     # 0.488 is nearer 0.5 than 0.612; within 0.488 the higher raw score first, a missing raw score last
     assert order[:3] == [key(ids[0], ids[2]), key(ids[0], ids[1]), key(ids[1], ids[2])]
     # within 0.612 the lower raw score (nearer the boundary) first

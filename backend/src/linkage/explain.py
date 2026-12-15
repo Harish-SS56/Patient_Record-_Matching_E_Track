@@ -76,7 +76,7 @@ def run(conn: psycopg.Connection, *, log=print) -> str:
         f"{matcher.PER_PASS_LIMIT} rows). \"Without\" drops the {len(SECONDARY_INDEXES)} secondary indexes in a transaction that is "
         "rolled back; each timing is the best of three runs.", "",
         "| probe | without indexes | with indexes | speed-up | plan with indexes |", "|---|---|---|---|---|"]
-    for k, rec, w_ms, w_plan, wo_ms, wo_plan in results:
+    for k, _rec, w_ms, w_plan, wo_ms, wo_plan in results:
         lines.append(f"| {k} | {wo_ms:.1f} ms ({_scan_summary(wo_plan)}) | {w_ms:.2f} ms | {wo_ms / w_ms:.0f}x | "
                      f"{_scan_summary(w_plan)} |")
     lines += ["", "Each pass was designed around one index (see `backend/db/migrations/0002_blocking_indexes.sql`, "

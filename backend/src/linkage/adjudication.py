@@ -98,7 +98,7 @@ def run(conn: psycopg.Connection, model: PairModel, *, partition: str = "dev", u
 
     model_only = [{"verdict": "same" if s >= t["t_link"] else "different", "confidence": "high", "truth": truth_of[(a, b)]}
                   for a, b, s in pairs]
-    best_cut = max(((sum((s >= c) == truth_of[(a, b)] for a, b, s in pairs), c) for c in np.linspace(lo, hi, 60)))
+    best_cut = max((sum((s >= c) == truth_of[(a, b)] for a, b, s in pairs), c) for c in np.linspace(lo, hi, 60))
     results: dict = {"band": [lo, hi], "pairs_in_band": len(pairs), "truly_same_in_band": sum(truth_of.values()),
                      "model_only": {**_score(model_only), "rule": f"score >= t_link ({t['t_link']})"},
                      "model_only_best_cutoff_in_hindsight": {"accuracy": round(best_cut[0] / len(pairs), 4), "cutoff": round(float(best_cut[1]), 3)},
@@ -109,7 +109,7 @@ def run(conn: psycopg.Connection, model: PairModel, *, partition: str = "dev", u
         chosen = pairs if v["sample"] is None else rng.sample(pairs, min(v["sample"], len(pairs)))
         log(f"asking {v['llm']} ({v['name']}) about {len(chosen)} pairs")
         with ThreadPoolExecutor(workers) as pool:
-            got = list(pool.map(lambda p: _ask(url, model, v, p[0], p[1]), chosen))
+            got = list(pool.map(lambda p, v=v: _ask(url, model, v, p[0], p[1]), chosen))
         rows = [{**g, "truth": truth_of[(a, b)], "model_score": s, "pair": (a, b)} for (a, b, s), g in zip(chosen, got)]
         verdicts[v["name"]] = {r["pair"]: r for r in rows}
         same_subset = [{**m} for m, (a, b, s) in zip(model_only, pairs) if (a, b) in verdicts[v["name"]]]

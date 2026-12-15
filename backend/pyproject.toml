@@ -19,6 +19,8 @@ dependencies = [
     "rapidfuzz",
     "python-dotenv",
     "httpx",
+    "psycopg-pool",
+    "PyJWT",
 ]
 
 [project.optional-dependencies]
@@ -30,3 +32,17 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["models", "sources.d"]
+
+[tool.ruff.lint]
+# pyflakes + pycodestyle + isort + bugbear + pyupgrade + simplify-lite: real bugs first, style second
+select = ["E", "F", "W", "I", "B", "UP", "C4", "PIE"]
+ignore = ["E501", "B008", "B904", "UP037", "UP040", "E701", "E702", "E741", "B905", "C408", "PIE790", "UP042"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["linkage"]
