@@ -67,6 +67,14 @@ def test_member_fragment_basics():
     assert N.clean_member_fragment("  MCD53497 ").lower() == "mcd53497"
 
 
+def test_clean_external_health_id():
+    assert N.clean_external_health_id("91-1234-5678-9012") == "91123456789012"
+    assert N.clean_external_health_id("91123456789012") == "91123456789012"
+    assert N.clean_external_health_id("00000000000000") is None
+    assert N.clean_external_health_id("12345") is None
+    assert N.clean_external_health_id(None) is None
+
+
 def test_nicknames_share_a_canonical_form():
     assert canonical_given("mike") == canonical_given("michael")
     assert canonical_given("bill") == canonical_given("william")

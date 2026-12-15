@@ -76,3 +76,27 @@ def test_candidate_pairs_are_stored_once_in_a_canonical_order(conn):
 def test_migrations_are_idempotent(conn):
     from linkage import db
     assert db.migrate(conn) == []                                              # nothing left to apply
+
+
+def test_kickoff_source_and_external_health_id_migration(conn):
+    codes = {r[0] for r in conn.execute("SELECT code FROM source_system").fetchall()}
+    assert "TELEHEALTH" in codes
+
+    bad = make_record("BAD_ABHA", "Asha", "Rao", date(1991, 3, 2), source="TELEHEALTH")
+    bad.external_health_id = "12345"                                          # must be 14 digits
+    with pytest.raises(psycopg.errors.CheckViolation):
+        insert_record(conn, bad, batch="test")
+
+    r1 = make_record("T1", "Asha", "Rao", date(1991, 3, 2), source="TELEHEALTH")
+    r1.external_health_id = "91123456789012"
+    r2 = make_record("T2", "Meera", "Iyer", date(1975, 11, 12), source="API")
+    r2.external_health_id = "91123456789012"
+    id1 = insert_record(conn, r1, batch="test")
+    id2 = insert_record(conn, r2, batch="test")
+
+    blocking.generate_candidates(conn, None, log=lambda *_: None)
+    row = conn.execute(
+        "SELECT passes FROM candidate_pair WHERE record_a = %s AND record_b = %s",
+        (min(id1, id2), max(id1, id2)),
+    ).fetchone()
+    assert row is not None and (row[0] & blocking.PASS_BITS["B9"]) != 0

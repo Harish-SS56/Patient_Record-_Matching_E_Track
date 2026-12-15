@@ -9,6 +9,7 @@ from linkage.normalize import normalise
 from linkage.sources import ADAPTERS
 from linkage.sources.base import SourceAdapter, parse_date
 from linkage.sources.clinic import split_address, split_name
+from linkage.sources.telehealth import split_full_name
 
 SAMPLES = {
     "HOSP": ({"mrn": "HOSP-1", "last_name": "Sanchez", "first_name": "Tonyy", "middle_name": "Raymond",
@@ -30,6 +31,13 @@ SAMPLES = {
                 "gender_code": "2", "phone": "7927198094", "state": "AK", "zip": "35775",
                 "member_number": "MCD53497", "service_date": "20211111"},
                dict(given="jennifer", family="smith", dob=date(1980, 3, 26), sex="F", phone10="7927198094")),
+    "TELEHEALTH": ({"portal_visit_id": "TELEHEALTH-1", "full_name": "Asha M Rao", "dob_dmy": "02.03.1991",
+                    "gender": "F", "phone": "+91 98765 43210", "street_addr": "14 MG Road", "city": "Bengaluru",
+                    "state": "Karnataka", "pin_zip": "560001", "member_ref": "78WXYZ",
+                    "abha_id": "91-1234-5678-9012", "submitted_at": "2026-12-01"},
+                   dict(given="asha", family="rao", middle_initial="M", dob=date(1991, 3, 2), sex="F",
+                        phone10="9876543210", postal="560001", member_suffix="78WXYZ",
+                        external_health_id="91123456789012")),
 }
 
 
@@ -53,6 +61,13 @@ def test_clinic_name_and_address_splitting():
     assert split_name("") == (None, None, None)
     a = split_address("59, HANS PTH, THOOTHUKUDI, KERALA 813647")
     assert a["postal"] == "813647" and a["state"] == "KERALA" and a["city"] == "THOOTHUKUDI"
+
+
+def test_telehealth_full_name_splitting():
+    assert split_full_name("Asha M Rao") == ("Asha", "Rao", "M")
+    assert split_full_name("Asha Rao") == ("Asha", "Rao", None)
+    assert split_full_name("Asha") == ("Asha", None, None)
+    assert split_full_name("") == (None, None, None)
 
 
 def test_bad_dates_become_missing_not_errors():
