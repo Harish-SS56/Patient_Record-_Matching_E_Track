@@ -72,6 +72,7 @@ python -m linkage assistant-eval             # measure the copilot against groun
 | `docs/onboarding.md` | adding a fifth source from a file, without writing an adapter |
 | `docs/evaluation/` | metric, results with confidence intervals, ablations, error analysis, robustness, copilot experiment |
 | `docs/runbook.md` | commands, and what to do when a fifth source or a late batch arrives |
+| `docs/demo_script.md` | a 6-minute demo with the number to quote at each step |
 | `docs/limitations.md` | what this does not do |
 
 ## Tests

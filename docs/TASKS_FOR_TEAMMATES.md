@@ -18,7 +18,8 @@ request, and ask for a review before merging into `main`.
 |---|---|
 | T1 nickname table, T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
 | T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant); remaining polish is optional |
-| T2, T4, T6, T7, T9, T10 | open |
+| T9 demo script | a first version is in `docs/demo_script.md`; whoever presents should rehearse it once and fix what does not match the screen |
+| T2, T4, T6, T7, T10 | open |
 | New, optional | read `docs/assistant.md` and try three questions on the Assistant tab; write down one answer that was wrong or unhelpful in `AI_USAGE.md` |
 
 ## Task cards

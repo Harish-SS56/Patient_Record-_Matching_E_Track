@@ -69,7 +69,7 @@ which tools to call and in what order; the UI shows each call as an expandable c
 | `propose_decision` | stores a suggestion for a reviewer (the only write; it is a suggestion row, not a decision) |
 
 **Retrieval for the documentation question.** `README.md`, `DATA.md`, `AI_USAGE.md` and everything under `docs/` are split by
-heading into 169 chunks and stored in `doc_chunk` (re-synced at start-up when a file changes). `search_docs` ranks chunks with
+heading into about 200 chunks and stored in `doc_chunk` (re-synced at start-up when a file changes). `search_docs` ranks chunks with
 PostgreSQL full-text search (weighted `tsvector`: headings above body, AND query first, OR as fallback, trigram similarity for
 typos). There are no embeddings: for a corpus this small and this technical, exact terms work better than vectors, need no
 second service and are inspectable. The agent decides when to search, can search again with different words, and is told to
