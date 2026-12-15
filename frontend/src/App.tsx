@@ -32,7 +32,7 @@ export default function App() {
         <p className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">
           {ai.data && (
             <span className={`rounded-full px-2 py-0.5 ring-1 ${ai.data.enabled ? "bg-indigo-50 text-indigo-800 ring-indigo-200" : "bg-slate-100 text-slate-600 ring-slate-300"}`}>
-              {ai.data.enabled ? "AI assistant on" : "AI assistant off"}
+              {ai.data.enabled ? `AI assistant on${ai.data.provider ? ` (${ai.data.provider === "groq" ? "Groq" : "Anthropic"})` : ""}` : "AI assistant off"}
             </span>
           )}
           {version.data

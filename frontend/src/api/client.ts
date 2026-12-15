@@ -131,6 +131,7 @@ export interface Stats {
 
 export interface AssistantStatus {
   enabled: boolean;
+  provider?: string;
   copilot_model: string;
   agent_model: string;
   doc_chunks: number;
