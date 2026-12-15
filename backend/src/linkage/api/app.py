@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .. import __version__, config, db, incremental, matcher
+from .. import __version__, config, db, incremental, matcher, training
 from .. import features as F
 from ..blocking import PASS_BITS
 from ..model import PairModel
@@ -57,6 +57,8 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
         app.state.model_info = None
         try:
             with db.connect(app.state.database_url) as conn:
+                if model_dir is None:
+                    training.ensure_active_model(conn)      # fresh database: register the shipped artifact
                 row = conn.execute("SELECT model_version_id, name, algorithm, created_at FROM model_version "
                                    "WHERE is_active").fetchone()
             if row:

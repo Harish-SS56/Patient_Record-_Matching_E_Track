@@ -75,3 +75,12 @@ def test_link_history_never_loses_a_link(conn, model, mv):
     total = conn.execute("SELECT count(*) FROM record_entity_link").fetchone()[0]
     current = conn.execute("SELECT count(*) FROM record_entity_link WHERE is_current").fetchone()[0]
     assert total == 3 and current == 2                                      # old link kept, marked not current
+
+
+def test_a_fresh_database_registers_the_shipped_artifact(conn, model):
+    """No train step needed: the committed model is registered and activated on first use."""
+    assert conn.execute("SELECT count(*) FROM model_version").fetchone()[0] == 0
+    loaded = training.load_active_model(conn)
+    assert loaded.name == model.name
+    assert conn.execute("SELECT name FROM model_version WHERE is_active").fetchone()[0] == model.name
+    assert training.load_active_model(conn).name == model.name        # idempotent

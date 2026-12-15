@@ -1,8 +1,11 @@
-# One command: docker compose up --build   ->  UI + API on http://localhost:8000, database on localhost:5432
+# One command: docker compose up --build   ->  UI + API on http://localhost:8000, database on localhost:5433
 # Load the data and (re)build the entities once the stack is up:
 #   docker compose exec app python -m linkage ingest --partitions
 #   docker compose exec app python -m linkage block
 #   docker compose exec app python -m linkage cluster
+# Explicit project name: the repository folder name contains '-_', which Docker rejects in image names.
+name: patient-matching
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -10,7 +13,7 @@ services:
       POSTGRES_USER: linkage
       POSTGRES_PASSWORD: linkage
       POSTGRES_DB: linkage
-    ports: ["5432:5432"]
+    ports: ["${DB_PORT:-5433}:5432"]     # 5433 on the host so a local PostgreSQL on 5432 does not clash
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U linkage -d linkage"]
@@ -31,7 +34,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports: ["8000:8000"]
+    ports: ["${APP_PORT:-8000}:8000"]
 
 volumes:
   pgdata:
