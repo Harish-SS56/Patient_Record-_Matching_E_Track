@@ -1,0 +1,420 @@
+{
+  "sources": {
+    "HOSP": {
+      "records": 63691,
+      "duplicate_keys": 0,
+      "malformed_rows": 0,
+      "values_with_leading_or_trailing_space": 68,
+      "dob_present_but_unparsed": 0,
+      "dob_unparsed_shapes": {},
+      "fields": {
+        "given": {
+          "present": 63691,
+          "kept": 63685,
+          "dropped": 6,
+          "dropped_shapes": {
+            "x": 6
+          }
+        },
+        "family": {
+          "present": 63691,
+          "kept": 63691,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "middle": {
+          "present": 17463,
+          "kept": 17463,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "dob": {
+          "present": 63449,
+          "kept": 63423,
+          "dropped": 26,
+          "dropped_shapes": {
+            "after the record's own date": 22,
+            "system default date 1970-01-01": 4
+          }
+        },
+        "sex": {
+          "present": 63691,
+          "kept": 62984,
+          "dropped": 707,
+          "dropped_shapes": {
+            "u": 707
+          }
+        },
+        "phone": {
+          "present": 56006,
+          "kept": 55510,
+          "dropped": 496,
+          "dropped_shapes": {
+            "9 digits": 496
+          }
+        },
+        "street": {
+          "present": 62860,
+          "kept": 62213,
+          "dropped": 647,
+          "dropped_shapes": {
+            "unknown": 647
+          }
+        },
+        "city": {
+          "present": 62213,
+          "kept": 62213,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "state": {
+          "present": 62213,
+          "kept": 62213,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "postal": {
+          "present": 62213,
+          "kept": 62067,
+          "dropped": 146,
+          "dropped_shapes": {
+            "4 digits": 139,
+            "one repeated digit (4)": 7
+          }
+        },
+        "member_suffix": {
+          "present": 46611,
+          "kept": 46611,
+          "dropped": 0,
+          "dropped_shapes": {}
+        }
+      },
+      "sex_values": {
+        "m": 31705,
+        "f": 31279,
+        "u": 707
+      },
+      "states_top": {
+        "mo": 1560,
+        "fl": 1493,
+        "mi": 1279,
+        "mt": 1155,
+        "ne": 1119,
+        "mp": 976
+      },
+      "states_distinct": 87
+    },
+    "CLINIC": {
+      "records": 51012,
+      "duplicate_keys": 0,
+      "malformed_rows": 0,
+      "values_with_leading_or_trailing_space": 0,
+      "dob_present_but_unparsed": 0,
+      "dob_unparsed_shapes": {},
+      "fields": {
+        "given": {
+          "present": 51012,
+          "kept": 51006,
+          "dropped": 6,
+          "dropped_shapes": {
+            "x": 6
+          }
+        },
+        "family": {
+          "present": 51012,
+          "kept": 51012,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "middle": {
+          "present": 14142,
+          "kept": 14128,
+          "dropped": 14,
+          "dropped_shapes": {
+            "x": 14
+          }
+        },
+        "dob": {
+          "present": 50315,
+          "kept": 50298,
+          "dropped": 17,
+          "dropped_shapes": {
+            "after the record's own date": 17
+          }
+        },
+        "sex": {
+          "present": 50444,
+          "kept": 50444,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "phone": {
+          "present": 43295,
+          "kept": 41620,
+          "dropped": 1675,
+          "dropped_shapes": {
+            "one repeated digit (0)": 1164,
+            "9 digits": 511
+          }
+        },
+        "street": {
+          "present": 48861,
+          "kept": 48861,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "city": {
+          "present": 48743,
+          "kept": 48743,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "state": {
+          "present": 48743,
+          "kept": 48743,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "postal": {
+          "present": 48743,
+          "kept": 48741,
+          "dropped": 2,
+          "dropped_shapes": {
+            "one repeated digit (4)": 2
+          }
+        },
+        "member_suffix": {
+          "present": 37205,
+          "kept": 37205,
+          "dropped": 0,
+          "dropped_shapes": {}
+        }
+      },
+      "sex_values": {
+        "male": 25401,
+        "female": 25043
+      },
+      "states_top": {
+        "mo": 1247,
+        "fl": 1145,
+        "mt": 956,
+        "mi": 899,
+        "ne": 810,
+        "manipur": 790
+      },
+      "states_distinct": 87
+    },
+    "PHARM": {
+      "records": 50971,
+      "duplicate_keys": 0,
+      "malformed_rows": 0,
+      "values_with_leading_or_trailing_space": 43,
+      "dob_present_but_unparsed": 0,
+      "dob_unparsed_shapes": {},
+      "fields": {
+        "given": {
+          "present": 50971,
+          "kept": 50958,
+          "dropped": 13,
+          "dropped_shapes": {
+            "x": 13
+          }
+        },
+        "family": {
+          "present": 50971,
+          "kept": 50971,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "dob": {
+          "present": 49075,
+          "kept": 47794,
+          "dropped": 1281,
+          "dropped_shapes": {
+            "system default date 1900-01-01": 1266,
+            "after the record's own date": 15
+          }
+        },
+        "sex": {
+          "present": 50397,
+          "kept": 50397,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "phone": {
+          "present": 45929,
+          "kept": 45528,
+          "dropped": 401,
+          "dropped_shapes": {
+            "9 digits": 401
+          }
+        },
+        "street": {
+          "present": 48643,
+          "kept": 48643,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "city": {
+          "present": 48643,
+          "kept": 48643,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "state": {
+          "present": 48643,
+          "kept": 48643,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "postal": {
+          "present": 48643,
+          "kept": 48532,
+          "dropped": 111,
+          "dropped_shapes": {
+            "4 digits": 109,
+            "one repeated digit (4)": 2
+          }
+        },
+        "member_prefix": {
+          "present": 37104,
+          "kept": 37104,
+          "dropped": 0,
+          "dropped_shapes": {}
+        }
+      },
+      "sex_values": {
+        "m": 25231,
+        "f": 25166
+      },
+      "states_top": {
+        "fl": 1193,
+        "mo": 1133,
+        "mt": 945,
+        "mi": 938,
+        "ne": 937,
+        "ri": 858
+      },
+      "states_distinct": 87
+    },
+    "CLAIMS": {
+      "records": 34326,
+      "duplicate_keys": 0,
+      "malformed_rows": 0,
+      "values_with_leading_or_trailing_space": 0,
+      "dob_present_but_unparsed": 0,
+      "dob_unparsed_shapes": {},
+      "fields": {
+        "given": {
+          "present": 34326,
+          "kept": 34326,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "family": {
+          "present": 34326,
+          "kept": 34326,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "dob": {
+          "present": 33904,
+          "kept": 33892,
+          "dropped": 12,
+          "dropped_shapes": {
+            "after the record's own date": 12
+          }
+        },
+        "sex": {
+          "present": 33944,
+          "kept": 33944,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "phone": {
+          "present": 26595,
+          "kept": 26394,
+          "dropped": 201,
+          "dropped_shapes": {
+            "9 digits": 201
+          }
+        },
+        "state": {
+          "present": 29913,
+          "kept": 29913,
+          "dropped": 0,
+          "dropped_shapes": {}
+        },
+        "postal": {
+          "present": 29913,
+          "kept": 29855,
+          "dropped": 58,
+          "dropped_shapes": {
+            "4 digits": 54,
+            "one repeated digit (4)": 4
+          }
+        },
+        "member_prefix": {
+          "present": 26225,
+          "kept": 26225,
+          "dropped": 0,
+          "dropped_shapes": {}
+        }
+      },
+      "sex_values": {
+        "m": 17113,
+        "f": 16831
+      },
+      "states_top": {
+        "mo": 819,
+        "fl": 687,
+        "mt": 586,
+        "mi": 562,
+        "ne": 558,
+        "mp": 524
+      },
+      "states_distinct": 87
+    }
+  },
+  "idempotence": {
+    "name": {
+      "checked": 399975,
+      "violations": 0,
+      "examples": []
+    },
+    "street": {
+      "checked": 159717,
+      "violations": 0,
+      "examples": []
+    },
+    "city": {
+      "checked": 159599,
+      "violations": 0,
+      "examples": []
+    },
+    "phone": {
+      "checked": 169052,
+      "violations": 0,
+      "examples": []
+    },
+    "postal": {
+      "checked": 189195,
+      "violations": 0,
+      "examples": []
+    },
+    "sex": {
+      "checked": 197769,
+      "violations": 0,
+      "examples": []
+    },
+    "member": {
+      "checked": 147145,
+      "violations": 0,
+      "examples": []
+    }
+  },
+  "abbreviation_tables": {
+    "street_rules": 27,
+    "nickname_groups": 0
+  }
+}

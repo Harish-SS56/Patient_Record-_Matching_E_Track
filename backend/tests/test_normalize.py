@@ -499,19 +499,58 @@ def test_t8_dob_must_not_be_after_the_record_date():
     assert same_day.dob == date(2019, 1, 1)
 
 
-# --- Known limits: these describe what we WANT; they fail today, so they are marked xfail. ---
-# Report to the team before changing normalize.py (see the T8 card).
+# --- Gaps found by the T8 edge-case tests, fixed after measuring that none of them occurs in the 200,000 raw records ---
+# (backend/experiments/preprocessing_audit.py): the normalised output of every record is unchanged except 111 city values.
 
-@pytest.mark.xfail(reason="letters such as o-with-stroke have no accent to fold and are dropped: Soren -> sren")
-def test_t8_known_limit_non_decomposable_letters():
+def test_t8_non_decomposable_letters_are_folded_not_dropped():
     assert N.clean_name("Søren") == "soren"
+    assert N.clean_name("Łukasz") == "lukasz"
+    assert N.clean_name("Đorđe") == "dorde"
+    assert N.clean_street("Hauptstraße 4") == "hauptstrasse 4"
+    assert N.clean_name("Æsir") == "aesir"
 
 
-@pytest.mark.xfail(reason="a phone extension adds digits, so the whole number is rejected")
-def test_t8_known_limit_phone_extension():
-    assert N.clean_phone("555-123-4567 ext. 89") == "5551234567"
+@pytest.mark.parametrize("raw", ["555-123-4567 ext. 89", "555-123-4567 x89", "(555) 123-4567 ext 1234", "555.123.4567 #12",
+                                 "555-123-4567 Extension 5"])
+def test_t8_phone_extension_is_not_part_of_the_number(raw):
+    assert N.clean_phone(raw) == "5551234567"
 
 
-@pytest.mark.xfail(reason="an Indian number written with a leading 0 has 11 digits and is rejected")
-def test_t8_known_limit_leading_zero_phone():
-    assert N.clean_phone("09876543210") == "9876543210"
+def test_t8_leading_zero_phone_and_masked_numbers():
+    assert N.clean_phone("09876543210") == "9876543210"          # Indian trunk prefix
+    assert N.clean_phone("+1 555 123 4567") == "5551234567"      # unchanged: US country code
+    assert N.clean_phone("+91 98765 43210") == "9876543210"      # unchanged: Indian country code
+    assert N.clean_phone("XXXXXX9604") is None                    # a masked number is still not a number
+    assert N.clean_phone("01234567890") is None                   # the trunk 0 removed leaves a placeholder
+    assert N.clean_phone("98765 4321") is None                    # nine digits: a digit was lost, so it is not a number
+
+
+@pytest.mark.parametrize("a,b", [("D’Alia Road", "D'Alia Road"), ("St. Mary’s Lane", "St. Mary's Lane"), ("O‘Neil Street", "O'Neil Street")])
+def test_curly_and_straight_apostrophes_clean_the_same_in_streets(a, b):
+    assert N.clean_street(a) == N.clean_street(b) and " s " not in f" {N.clean_street(b)} "
+
+
+@pytest.mark.parametrize("a,b", [("Hubli–Dharwad", "Hubli-Dharwad"), ("Hubli—Dharwad", "Hubli Dharwad"), ("St. John’s", "St. John's")])
+def test_dash_and_apostrophe_variants_clean_the_same_in_cities(a, b):
+    assert N.clean_city(a) == N.clean_city(b)
+    assert N.clean_city("Hubli–Dharwad") == "hubli dharwad"
+
+
+def test_name_apostrophes_still_disappear():
+    assert N.clean_name("D’Alia") == N.clean_name("D'Alia") == "dalia"
+    assert N.clean_name("Mary-Ann") == "mary ann"
+
+
+def test_us_zip_plus_four_keeps_the_zip():
+    assert N.clean_postal("07047-1234") == "07047"
+    assert N.clean_postal("070471234") == "07047"
+    assert N.clean_postal("07047") == "07047" and N.clean_postal("560001") == "560001"
+    assert N.clean_postal("7047") is None                          # four digits: a digit was lost
+    assert N.clean_postal("00000") is None
+
+
+@pytest.mark.parametrize("fn,value", [(N.clean_name, "Søren Ørsted"), (N.clean_street, "12–14 St. Mary’s Rd #5"), (N.clean_city, "Hubli–Dharwad"),
+                                      (N.clean_phone, "555-123-4567 ext. 89"), (N.clean_postal, "07047-1234")])
+def test_cleaning_is_idempotent(fn, value):
+    once = fn(value)
+    assert once is not None and fn(once) == once

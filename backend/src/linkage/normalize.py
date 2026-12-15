@@ -18,6 +18,16 @@ from . import lexicon
 MIN_DOB = date(1901, 1, 1)
 PLACEHOLDER_PHONES = {"0000000000", "1234567890", "9999999999", "1111111111", "0123456789"}
 
+# Characters NFKD cannot decompose, folded before the ASCII step so that "Søren" gives "soren" rather than "sren". Typographic
+# apostrophes and dashes become the plain ones: the ASCII step used to delete them, so "D’Alia" and "D'Alia" cleaned differently
+# in streets and "Hubli–Dharwad" ran together while "Hubli-Dharwad" did not.
+_FOLD = {ord(k): v for k, v in {
+    "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ð": "d", "Ð": "D", "ħ": "h", "Ħ": "H", "ı": "i",
+    "þ": "th", "Þ": "th", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE",
+    "’": "'", "‘": "'", "ʼ": "'", "`": "'", "´": "'",
+    "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "―": "-", "−": "-",
+}.items()}
+_EXTENSION = re.compile(r"\s*(?:ext\.?|extn\.?|extension|x|#)\s*\d{1,6}\s*$", re.I)
 _NON_ALPHA = re.compile(r"[^a-z ]")
 _NON_ALNUM = re.compile(r"[^a-z0-9 ]")
 _DIGITS = re.compile(r"\D")
@@ -47,8 +57,8 @@ class NormalisedRecord:
 
 
 def _ascii_lower(value) -> str:
-    s = unicodedata.normalize("NFKD", str(value)).encode("ascii", "ignore").decode()
-    return s.lower().replace("’", "'")
+    s = unicodedata.normalize("NFKD", str(value).translate(_FOLD)).encode("ascii", "ignore").decode()
+    return s.lower()
 
 
 def clean_name(value) -> str | None:
@@ -88,10 +98,10 @@ def clean_dob(value: date | None, today: date | None = None) -> date | None:
 def clean_phone(value) -> str | None:
     if value is None:
         return None
-    digits = _DIGITS.sub("", str(value))
+    digits = _DIGITS.sub("", _EXTENSION.sub("", str(value)))      # "555-123-4567 ext. 89": the extension is not part of the number
     if len(digits) == 12 and digits.startswith("91"):
         digits = digits[2:]
-    elif len(digits) == 11 and digits.startswith("1"):
+    elif len(digits) == 11 and digits[0] in "01":                  # US country code 1, or the trunk 0 Indian numbers are dialled with
         digits = digits[1:]
     if len(digits) != 10 or digits in PLACEHOLDER_PHONES or len(set(digits)) == 1:
         return None
@@ -101,7 +111,7 @@ def clean_phone(value) -> str | None:
 def clean_street(value) -> str | None:
     if value is None:
         return None
-    s = _ascii_lower(value).replace("#", " apt ")
+    s = _ascii_lower(value).replace("'", "").replace("#", " apt ")
     s = _NON_ALNUM.sub(" ", s)
     tokens = [lexicon.STREET_CANON.get(t, t) for t in s.split()]
     for i, t in enumerate(tokens):          # drop a trailing unit designator, keep a leading "flat 12"
@@ -117,7 +127,7 @@ def clean_street(value) -> str | None:
 def clean_city(value) -> str | None:
     if value is None:
         return None
-    s = _NON_ALPHA.sub(" ", _ascii_lower(value).replace("-", " "))
+    s = _NON_ALPHA.sub(" ", _ascii_lower(value).replace("'", "").replace("-", " "))
     s = " ".join(s.split())
     return s if s and s not in lexicon.ADDRESS_PLACEHOLDERS else None
 
@@ -130,6 +140,8 @@ def clean_postal(value) -> str | None:
     if value is None:
         return None
     digits = _DIGITS.sub("", str(value))
+    if len(digits) == 9:                                            # US ZIP+4: the first five digits are the ZIP
+        digits = digits[:5]
     return digits if len(digits) in (5, 6) and len(set(digits)) > 1 else None
 
 
