@@ -9,4 +9,5 @@ lightgbm==4.7.0
 RapidFuzz==3.14.7
 python-dotenv==1.2.4
 anthropic==2.21.0
+httpx==0.29.0
 mcp==2.3.0

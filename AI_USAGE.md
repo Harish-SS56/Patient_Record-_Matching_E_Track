@@ -111,6 +111,11 @@ The accuracy measurement was made with Claude only; the Groq path has not been m
    limit is used up.
 3. **A report labelled for one provider.** The adjudication report hard-coded the Claude model names. With a second provider
    it would have overwritten the Claude results; it now picks variants per provider and writes `llm_adjudication_groq.*`.
+4. **Green tests, broken container.** The adapter imports `httpx`, which was installed in the development environment (the
+   tests need it) but only listed in `requirements-dev.txt`, so the unit tests passed and the first Docker build failed on the
+   first copilot call with `ModuleNotFoundError`. Found by calling the rebuilt container, not by the tests. `httpx` is now a
+   pinned runtime dependency and `tests/test_requirements.py` fails if the code imports any package that `requirements.txt`
+   does not pin.
 
 ## How output was checked
 
