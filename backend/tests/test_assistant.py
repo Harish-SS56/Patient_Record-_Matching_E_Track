@@ -110,6 +110,18 @@ def test_docs_search_finds_the_right_section_and_sync_is_incremental(conn, tmp_p
     assert docs_index.search(conn, "zzzzqqqq") == []
 
 
+def test_docs_search_returns_at_most_two_sections_per_file(conn, tmp_path):
+    """Near-identical report files must not fill the whole answer: one file contributes at most PER_FILE sections."""
+    (tmp_path / "docs").mkdir()
+    repeated = "".join(f"## Part {i}\nCalibration of the match probability, part {i}.\n" for i in range(6))
+    (tmp_path / "docs" / "report_a.md").write_text("# Report A\n" + repeated, encoding="utf-8")
+    (tmp_path / "docs" / "other.md").write_text("# Other\n## Notes\nCalibration is checked on the dev partition.\n", encoding="utf-8")
+    docs_index.sync(conn, tmp_path)
+    hits = docs_index.search(conn, "calibration of the match probability", limit=6)
+    paths = [h["path"] for h in hits]
+    assert paths.count("docs/report_a.md") == docs_index.PER_FILE and "docs/other.md" in paths
+
+
 # ---- SQL guard --------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("q", ["select 1", "SELECT count(*) FROM source_record;", "with t as (select 1 as x) select x from t"])
 def test_sql_guard_accepts_reads(q):

@@ -1,0 +1,363 @@
+{
+  "model": "BAAI/bge-small-en-v1.5",
+  "sections": 256,
+  "weights": {
+    "semantic": 2.0,
+    "lexical": 1.0
+  },
+  "A": {
+    "questions": 28,
+    "hit_at_k": {
+      "lexical": {
+        "1": 0.536,
+        "3": 0.821,
+        "5": 0.893
+      },
+      "semantic": {
+        "1": 0.679,
+        "3": 0.929,
+        "5": 0.964
+      },
+      "hybrid": {
+        "1": 0.536,
+        "3": 0.857,
+        "5": 0.929
+      },
+      "rrf 1:1": {
+        "1": 0.607,
+        "3": 0.786,
+        "5": 0.929
+      }
+    },
+    "per_question": [
+      {
+        "question": "How do I run the whole project with one command?",
+        "lexical": 1,
+        "semantic": 2,
+        "hybrid": 2,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Which database indexes exist and why?",
+        "lexical": 3,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What does the late batch do and how is it linked?",
+        "lexical": 1,
+        "semantic": 2,
+        "hybrid": 2,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How was the sealed test set split from the dev data?",
+        "lexical": 3,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What are the known limitations of the system?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Which kinds of noise cause the most missed matches?",
+        "lexical": 1,
+        "semantic": 2,
+        "hybrid": 4,
+        "rrf 1:1": 5
+      },
+      {
+        "question": "How does the chat assistant keep its SQL tool read-only?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How good is the probability calibration?",
+        "lexical": 4,
+        "semantic": 1,
+        "hybrid": 2,
+        "rrf 1:1": 2
+      },
+      {
+        "question": "How do I add a new data source without writing code?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How is the API protected with a token?",
+        "lexical": 2,
+        "semantic": 2,
+        "hybrid": 2,
+        "rrf 1:1": 2
+      },
+      {
+        "question": "What does the review band mean and how much work is it for reviewers?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 4,
+        "rrf 1:1": 5
+      },
+      {
+        "question": "How was the synthetic data generated?",
+        "lexical": null,
+        "semantic": 1,
+        "hybrid": 3,
+        "rrf 1:1": 5
+      },
+      {
+        "question": "Where was the AI coding agent wrong?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What does the match endpoint return?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How are the link and review thresholds chosen?",
+        "lexical": 2,
+        "semantic": 3,
+        "hybrid": null,
+        "rrf 1:1": null
+      },
+      {
+        "question": "Why use consistent clustering instead of connected components?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 2,
+        "rrf 1:1": 5
+      },
+      {
+        "question": "What happens when the data is noisier than the training data?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How long does an online match request take?",
+        "lexical": null,
+        "semantic": 1,
+        "hybrid": 3,
+        "rrf 1:1": 3
+      },
+      {
+        "question": "What is still open in the submission checklist?",
+        "lexical": 2,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How do I connect Claude Desktop through MCP?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Why is the table not partitioned?",
+        "lexical": 5,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Which team member built which part?",
+        "lexical": 2,
+        "semantic": 3,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How are twins and look-alike patients handled?",
+        "lexical": null,
+        "semantic": null,
+        "hybrid": null,
+        "rrf 1:1": null
+      },
+      {
+        "question": "What fields does the pharmacy source have?",
+        "lexical": 3,
+        "semantic": 3,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Which blocking pass uses the phone number?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Can the language model change a patient link on its own?",
+        "lexical": 3,
+        "semantic": 1,
+        "hybrid": 2,
+        "rrf 1:1": 2
+      },
+      {
+        "question": "How do I reset the database and start again?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What happens with a record that only has a name?",
+        "lexical": 1,
+        "semantic": 4,
+        "hybrid": 2,
+        "rrf 1:1": 2
+      }
+    ]
+  },
+  "B": {
+    "questions": 15,
+    "hit_at_k": {
+      "lexical": {
+        "1": 0.6,
+        "3": 0.933,
+        "5": 0.933
+      },
+      "semantic": {
+        "1": 0.667,
+        "3": 0.867,
+        "5": 0.867
+      },
+      "hybrid": {
+        "1": 0.733,
+        "3": 0.867,
+        "5": 0.867
+      },
+      "rrf 1:1": {
+        "1": 0.8,
+        "3": 0.867,
+        "5": 0.933
+      }
+    },
+    "per_question": [
+      {
+        "question": "How much faster did the blocking indexes make the lookup?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Which questions should I expect from the judges?",
+        "lexical": 2,
+        "semantic": 3,
+        "hybrid": 2,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How is a new data source described in a file?",
+        "lexical": 1,
+        "semantic": 2,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What work was handed to the two teammates?",
+        "lexical": 2,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "Is semantic blocking worth adding to the candidate pairs?",
+        "lexical": 3,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How do I check the project against the hackathon brief?",
+        "lexical": 2,
+        "semantic": 2,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How was the difficulty of the data tuned?",
+        "lexical": 1,
+        "semantic": null,
+        "hybrid": null,
+        "rrf 1:1": 4
+      },
+      {
+        "question": "Which values in the data count as missing?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How does the project avoid building SQL from strings?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What does the swapped given and family name example show?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What did the agent get wrong when it added the Groq provider?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "What changes between rehearsal and the event day?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      },
+      {
+        "question": "How do I retrain the model on new data?",
+        "lexical": null,
+        "semantic": 1,
+        "hybrid": 2,
+        "rrf 1:1": 3
+      },
+      {
+        "question": "Where is the code for the review queue?",
+        "lexical": 2,
+        "semantic": null,
+        "hybrid": null,
+        "rrf 1:1": null
+      },
+      {
+        "question": "What is the rehearsal test partition for?",
+        "lexical": 1,
+        "semantic": 1,
+        "hybrid": 1,
+        "rrf 1:1": 1
+      }
+    ]
+  }
+}

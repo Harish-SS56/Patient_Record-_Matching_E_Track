@@ -1,0 +1,65 @@
+{
+  "model": "BAAI/bge-small-en-v1.5",
+  "dev_records": 20220,
+  "true_pairs": 25707,
+  "candidates": 51347,
+  "missed_true_pairs": 61,
+  "missed_profile": {
+    "a date of birth is missing on at least one side": 30,
+    "dates of birth are equal": 12,
+    "phone numbers are equal": 0,
+    "postal codes are equal": 27,
+    "names are very similar (WRatio 85 or more)": 26
+  },
+  "recall_now": 0.9976,
+  "candidate_precision_now": 0.4995,
+  "embed_seconds": 13.2,
+  "partner_within_top_k": {
+    "1": {
+      "embedding": 0.049,
+      "string_similarity": 0.148
+    },
+    "5": {
+      "embedding": 0.213,
+      "string_similarity": 0.557
+    },
+    "10": {
+      "embedding": 0.23,
+      "string_similarity": 0.705
+    },
+    "20": {
+      "embedding": 0.344,
+      "string_similarity": 0.787
+    },
+    "50": {
+      "embedding": 0.393,
+      "string_similarity": 0.902
+    }
+  },
+  "knn_pass": [
+    {
+      "k": 5,
+      "min_similarity": 0.8,
+      "new_pairs": 22630,
+      "true_new_pairs": 13,
+      "precision_of_new_pairs": 0.00057,
+      "recall_gain": 0.00051
+    },
+    {
+      "k": 10,
+      "min_similarity": 0.8,
+      "new_pairs": 39475,
+      "true_new_pairs": 14,
+      "precision_of_new_pairs": 0.00035,
+      "recall_gain": 0.00054
+    },
+    {
+      "k": 10,
+      "min_similarity": 0.85,
+      "new_pairs": 5996,
+      "true_new_pairs": 2,
+      "precision_of_new_pairs": 0.00033,
+      "recall_gain": 8e-05
+    }
+  ]
+}
