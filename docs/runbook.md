@@ -69,7 +69,7 @@ Everything is read from the environment (a git-ignored `.env` at the repository 
 | `JWT_TTL_MINUTES` | `480` | how long a sign-in lasts |
 | `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` | none | create the first administrator at start-up if it does not exist |
 | `API_TOKEN` | none | a single shared token for `/v1` (also accepted as `X-API-Key`); a simpler alternative to accounts |
-| `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `HF_TOKEN` | none | AI providers, tried in this order when more than one is set (see `assistant.md`) |
+| `ANTHROPIC_API_KEY`, `GEMINI_API_KEY_1` to `_5`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `HF_TOKEN` | none | AI providers, tried in this order when more than one is set (see `assistant.md`) |
 | `LLM_PROVIDER`, `LLM_PROVIDERS` | auto | put one provider first, or fix the whole list |
 | `<NAME>_MODEL`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | provider defaults | choose models; point at any OpenAI-compatible server |
 | `COPILOT_MODEL`, `COPILOT_EFFORT`, `AGENT_MODEL`, `AGENT_MAX_ROUNDS` | first provider's model, `medium`, same, `8` | copilot and chat settings |

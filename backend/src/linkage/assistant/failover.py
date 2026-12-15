@@ -85,8 +85,8 @@ class FailoverClient:
     def __init__(self, chain: list[config.Provider] | None = None):
         self.chain = chain if chain is not None else config.provider_chain()
         if not self.chain:
-            raise AssistantUnavailable("AI assistance is not configured: set a provider key in .env (ANTHROPIC_API_KEY, GROQ_API_KEY, "
-                                       "NVIDIA_API_KEY, HF_TOKEN, or LLM_BASE_URL with LLM_MODEL)")
+            raise AssistantUnavailable("AI assistance is not configured: set a provider key in .env (ANTHROPIC_API_KEY, GEMINI_API_KEY_1, "
+                                       "GROQ_API_KEY, NVIDIA_API_KEY, HF_TOKEN, or LLM_BASE_URL with LLM_MODEL)")
         self._clients: dict[str, object] = {}
         self.messages = _Messages(self)
 

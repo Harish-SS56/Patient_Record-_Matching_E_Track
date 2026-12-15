@@ -13,7 +13,8 @@ from linkage.assistant.errors import AssistantUnavailable
 from test_groq import VERDICT, FakeResponse, completion, sse
 
 ALL_ENV = ("LLM_PROVIDER", "LLM_PROVIDERS", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "NVIDIA_API_KEY", "HF_TOKEN", "LLM_BASE_URL",
-           "LLM_MODEL", "LLM_API_KEY", "GROQ_MODEL", "HF_MODEL", "NVIDIA_MODEL")
+           "LLM_MODEL", "LLM_API_KEY", "GROQ_MODEL", "HF_MODEL", "NVIDIA_MODEL", "GEMINI_MODEL",
+           *(f"GEMINI_API_KEY_{i}" for i in range(1, 6)))
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +39,44 @@ def test_every_provider_with_a_key_joins_the_chain_in_default_order(monkeypatch)
         monkeypatch.setenv(k, "k")
     assert [p.name for p in config.provider_chain()] == ["anthropic", "groq", "nvidia", "huggingface"]
     assert config.llm_provider() == "anthropic"
+
+
+def test_each_gemini_key_is_its_own_provider_so_the_chain_moves_to_the_next_key(monkeypatch):
+    for i in (1, 2, 4):                                   # slot 3 has no key and is skipped
+        monkeypatch.setenv(f"GEMINI_API_KEY_{i}", f"k{i}")
+    monkeypatch.setenv("GROQ_API_KEY", "g")
+    chain = config.provider_chain()
+    assert [p.name for p in chain] == ["gemini1", "gemini2", "gemini4", "groq"]
+    assert [p.api_key for p in chain[:3]] == ["k1", "k2", "k4"]
+    assert chain[0].base_url == "https://generativelanguage.googleapis.com/v1beta/openai" and chain[0].model == "gemini-3.5-flash-lite"
+    assert chain[0].label == "Gemini (key 1)" and chain[2].label == "Gemini (key 4)"
+
+
+def test_gemini_model_is_set_once_for_every_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY_1", "a")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "b")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    assert {p.model for p in config.provider_chain()} == {"gemini-2.5-flash-lite"}
+
+
+def test_gemini_alias_means_every_gemini_key_in_order(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY_1", "a")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "b")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "c")
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    assert [p.name for p in config.provider_chain()] == ["gemini1", "gemini2", "anthropic"]
+    monkeypatch.setenv("LLM_PROVIDERS", "gemini")
+    assert [p.name for p in config.provider_chain()] == ["gemini1", "gemini2"]
+
+
+def test_gemini_errors_are_told_apart(monkeypatch):
+    explain = oc._explain
+    assert explain(400, '{"error":{"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}', "Gemini (key 2)",
+                   "GEMINI_API_KEY_2")[1] == "auth"
+    per_day = '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded for metric GenerateRequestsPerDayPerProjectPerModel-FreeTier"}}'
+    assert explain(429, per_day)[1] == "quota"
+    per_minute = '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded for metric GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}}'
+    assert explain(429, per_minute)[1] == "rate"
 
 
 def test_llm_provider_goes_first_and_the_rest_stay_as_fallbacks(monkeypatch):
@@ -240,3 +279,36 @@ def test_streaming_through_the_failover_client_works_end_to_end(monkeypatch):
     with llm.client().messages.stream(model="m", max_tokens=5, messages=[{"role": "user", "content": "q"}]) as s:
         assert [e.text for e in s] == ["Hi"]
         assert s.get_final_message().content[0].text == "Hi"
+
+
+# ---- Gemini 3: the thought signature of a tool call must be sent back on the next step ----------------------------------------
+SIGNATURE = {"google": {"thought_signature": "sig-abc"}}
+HISTORY = [{"role": "user", "content": "q"},
+           {"role": "assistant", "content": [SimpleNamespace(type="tool_use", id="c1", name="sql_query", input={"query": "select 1"},
+                                                              extra_content=SIGNATURE)]},
+           {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "c1", "content": "1"}]}]
+
+
+def test_the_signature_is_echoed_only_when_the_server_needs_it():
+    sent = oc.to_openai_messages(None, HISTORY, keep_extra=True)
+    assert sent[1]["tool_calls"][0]["extra_content"] == SIGNATURE
+    plain = oc.to_openai_messages(None, HISTORY)                    # Groq, NVIDIA, Hugging Face: the field is not sent
+    assert "extra_content" not in plain[1]["tool_calls"][0]
+    no_sig = [HISTORY[0], {"role": "assistant", "content": [{"type": "tool_use", "id": "c2", "name": "t", "input": {}}]}]
+    assert "extra_content" not in oc.to_openai_messages(None, no_sig, keep_extra=True)[1]["tool_calls"][0]
+
+
+def test_only_gemini_endpoints_keep_the_signature():
+    gemini = oc.OpenAICompatClient("k", base_url="https://generativelanguage.googleapis.com/v1beta/openai")
+    groq_like = oc.OpenAICompatClient("k", base_url="https://api.groq.com/openai/v1")
+    assert gemini.keep_extra and not groq_like.keep_extra
+
+
+def test_a_streamed_tool_call_carries_its_signature_into_the_final_message(monkeypatch):
+    lines = sse({"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "c1", "extra_content": SIGNATURE,
+                                                         "function": {"name": "sql_query", "arguments": "{}"}}]}, "finish_reason": "tool_calls"}]})
+    monkeypatch.setattr(oc.httpx, "stream", lambda *a, **k: FakeResponse(lines=lines))
+    client = oc.OpenAICompatClient("k", base_url="https://generativelanguage.googleapis.com/v1beta/openai")
+    with client.messages.stream(model="m", max_tokens=10, messages=[{"role": "user", "content": "q"}]) as s:
+        final = s.get_final_message()
+    assert final.content[0].extra_content == SIGNATURE

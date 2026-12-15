@@ -25,7 +25,7 @@ and never changes an entity.
                     ▲
         React single-page app (landing, sign-in, review UI), served by the same process or hosted apart
 
- AI layer (optional, advisory; needs one provider key, fails over along Anthropic > Groq > NVIDIA > Hugging Face > custom):
+ AI layer (optional, advisory; needs one provider key, fails over along Anthropic > Gemini keys 1 to 5 > Groq > NVIDIA > Hugging Face > custom):
    Review page ─► /v1/assistant/suggest ─► copilot ───────────┐
    Assistant   ─► /v1/assistant/chat ────► agent loop ────────┼─► 9 read-only tools ─► same PostgreSQL
    MCP clients ─► python -m linkage mcp ──────────────────────┘     (records, entities, pairs, queue, SQL, docs search)

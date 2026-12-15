@@ -51,7 +51,7 @@ def check_provider(p: config.Provider) -> dict:
 def run(log=print) -> int:
     chain = config.provider_chain()
     if not chain:
-        log("No provider is configured. Set ANTHROPIC_API_KEY, GROQ_API_KEY, NVIDIA_API_KEY, HF_TOKEN, or LLM_BASE_URL + LLM_MODEL.")
+        log("No provider is configured. Set ANTHROPIC_API_KEY, GEMINI_API_KEY_1, GROQ_API_KEY, NVIDIA_API_KEY, HF_TOKEN, or LLM_BASE_URL + LLM_MODEL.")
         return 1
     ok = False
     for p in chain:

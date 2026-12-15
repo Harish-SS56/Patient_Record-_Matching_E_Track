@@ -79,6 +79,11 @@ class Provider:
 _PRESETS: dict[str, dict] = {
     "anthropic": dict(label="Anthropic", kind="anthropic", key_env="ANTHROPIC_API_KEY", model="claude-opus-5-5"),
     "groq": dict(label="Groq", kind="openai", key_env="GROQ_API_KEY", base_url="https://api.groq.com/openai/v1", model="openai/gpt-oss-120b"),
+    # Google Gemini through its OpenAI-compatible endpoint. One slot per key (GEMINI_API_KEY_1 .. _5): each free-tier key has its own
+    # quota, so when one key runs out or is refused the chain moves to the next. The model is set once with GEMINI_MODEL.
+    **{f"gemini{i}": dict(label=f"Gemini (key {i})", kind="openai", key_env=f"GEMINI_API_KEY_{i}",
+                          base_url="https://generativelanguage.googleapis.com/v1beta/openai", model="gemini-3.5-flash-lite")
+       for i in range(1, 6)},
     "nvidia": dict(label="NVIDIA NIM", kind="openai", key_env="NVIDIA_API_KEY", base_url="https://integrate.api.nvidia.com/v1",
                    model="meta/llama-3.3-70b-instruct"),
     "huggingface": dict(label="Hugging Face", kind="openai", key_env="HF_TOKEN", base_url="https://router.huggingface.co/v1",
@@ -86,8 +91,18 @@ _PRESETS: dict[str, dict] = {
     # any other OpenAI-compatible server: OpenRouter, Ollama (http://localhost:11434/v1), vLLM, LM Studio ...
     "custom": dict(label="Custom endpoint", kind="openai", key_env="LLM_API_KEY", base_url=None, model="", key_optional=True),
 }
-_DEFAULT_ORDER = ("anthropic", "groq", "nvidia", "huggingface", "custom")
-_ENV_PREFIX = {"anthropic": "ANTHROPIC", "groq": "GROQ", "nvidia": "NVIDIA", "huggingface": "HF", "custom": "LLM"}
+_GEMINI_SLOTS = tuple(f"gemini{i}" for i in range(1, 6))
+_DEFAULT_ORDER = ("anthropic", *_GEMINI_SLOTS, "groq", "nvidia", "huggingface", "custom")
+_ENV_PREFIX = {"anthropic": "ANTHROPIC", "groq": "GROQ", "nvidia": "NVIDIA", "huggingface": "HF", "custom": "LLM",
+               **dict.fromkeys(_GEMINI_SLOTS, "GEMINI")}
+_ALIASES = {"gemini": list(_GEMINI_SLOTS)}      # LLM_PROVIDER=gemini or LLM_PROVIDERS=gemini,groq means "every Gemini key, in order"
+
+
+def _expand(names: list[str]) -> list[str]:
+    out: list[str] = []
+    for n in names:
+        out.extend(_ALIASES.get(n, [n]))
+    return out
 
 
 def provider(name: str) -> Provider:
@@ -107,9 +122,9 @@ def _usable(p: Provider) -> bool:
 def provider_chain() -> list[Provider]:
     """Providers to try, in order. LLM_PROVIDERS="groq,nvidia" fixes the list; otherwise LLM_PROVIDER (if set) goes first and
     every other provider that has a key follows in the default order, so a provider whose quota runs out hands over to the next."""
-    listed = [n.strip().lower() for n in os.environ.get("LLM_PROVIDERS", "").split(",") if n.strip()]
-    first = os.environ.get("LLM_PROVIDER", "").strip().lower()
-    names = listed or ([first] if first else []) + [n for n in _DEFAULT_ORDER if n != first]
+    listed = _expand([n.strip().lower() for n in os.environ.get("LLM_PROVIDERS", "").split(",") if n.strip()])
+    first = _expand([os.environ.get("LLM_PROVIDER", "").strip().lower()]) if os.environ.get("LLM_PROVIDER", "").strip() else []
+    names = listed or first + [n for n in _DEFAULT_ORDER if n not in first]
     seen: list[str] = []
     for n in names:
         if n in _PRESETS and n not in seen:

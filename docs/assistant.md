@@ -18,14 +18,15 @@ everything else keeps working. With several, they form a **failover chain**: whe
 | Provider | Key | Default model | Notes |
 |---|---|---|---|
 | Anthropic | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | the copilot's accuracy numbers below were measured with it |
+| Google Gemini | `GEMINI_API_KEY_1` to `GEMINI_API_KEY_5` | `gemini-3.5-flash-lite` | free tier, OpenAI-compatible endpoint; each key is its own provider in the chain, so a key that runs out hands over to the next key. `GEMINI_MODEL` sets the model for all of them. Keys made in one Google project may share one quota |
 | Groq | `GROQ_API_KEY` | `openai/gpt-oss-120b` | free tier, OpenAI-compatible endpoint |
 | NVIDIA NIM | `NVIDIA_API_KEY` | `meta/llama-3.3-70b-instruct` | free credits, OpenAI-compatible endpoint |
 | Hugging Face | `HF_TOKEN` | `openai/gpt-oss-120b` | Inference Providers router, free monthly credits |
 | Any other | `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY` | none | OpenRouter, Ollama (`http://localhost:11434/v1`, no key), vLLM, LM Studio |
 
-Override a model with `<NAME>_MODEL` (`GROQ_MODEL`, `NVIDIA_MODEL`, `HF_MODEL`, `ANTHROPIC_MODEL`). The order is Anthropic, Groq,
-NVIDIA, Hugging Face, custom, skipping any without a key; `LLM_PROVIDER=groq` moves one to the front and
-`LLM_PROVIDERS=groq,nvidia` fixes the list. `COPILOT_MODEL` and `AGENT_MODEL` apply to the first provider only; every other
+Override a model with `<NAME>_MODEL` (`GROQ_MODEL`, `NVIDIA_MODEL`, `HF_MODEL`, `ANTHROPIC_MODEL`). The order is Anthropic, Gemini (keys 1 to 5),
+Groq, NVIDIA, Hugging Face, custom, skipping any without a key; `LLM_PROVIDER=groq` moves one to the front (`gemini` means every Gemini key) and
+`LLM_PROVIDERS=gemini,groq` fixes the list. `COPILOT_MODEL` and `AGENT_MODEL` apply to the first provider only; every other
 provider answers with its own model.
 
 `assistant/failover.py` classifies each failure and remembers it: a spent daily quota or an exhausted credit balance is skipped

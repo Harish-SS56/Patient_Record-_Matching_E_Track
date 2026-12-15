@@ -27,11 +27,11 @@ _STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use"}
 def _explain(status: int, body: str, label: str = "Groq", key_env: str = "GROQ_API_KEY") -> tuple[str, str]:
     """(message, kind) for a failed request."""
     low = body.lower()
-    if status in (401, 403):
+    if status in (401, 403) or "api key not valid" in low or "api_key_invalid" in low:      # Gemini answers 400 for a bad key
         return f"The {label} API key was rejected. Check {key_env}.", "auth"
     if status == 402 or "insufficient" in low and "credit" in low:
         return f"The {label} account has no credit left.", "quota"
-    if status == 429 and ("per day" in low or "rpd" in low or "daily" in low):
+    if status == 429 and ("per day" in low or "perday" in low or "rpd" in low or "daily" in low):
         return f"The {label} key's daily request limit is used up; it resets within a day (a paid tier lifts it).", "quota"
     if status == 429:
         return f"The {label} service is rate limited right now (free tiers have small per-minute limits). Try again in a minute.", "rate"
@@ -48,8 +48,11 @@ def _get(block, name, default=None):
     return block.get(name, default) if isinstance(block, dict) else getattr(block, name, default)
 
 
-def to_openai_messages(system: str | None, messages: list[dict]) -> list[dict]:
-    """Anthropic-style history (text, assistant blocks, tool_result blocks) -> OpenAI chat messages."""
+def to_openai_messages(system: str | None, messages: list[dict], keep_extra: bool = False) -> list[dict]:
+    """Anthropic-style history (text, assistant blocks, tool_result blocks) -> OpenAI chat messages.
+
+    keep_extra echoes a tool call's `extra_content` back to the server. Gemini 3 models attach a thought signature there and answer
+    HTTP 400 on the next step if it is missing; other servers are not sent a field they may not know."""
     out: list[dict] = [{"role": "system", "content": system}] if system else []
     for m in messages:
         role, content = m["role"], m["content"]
@@ -58,7 +61,8 @@ def to_openai_messages(system: str | None, messages: list[dict]) -> list[dict]:
             continue
         if role == "assistant":
             text = "".join(_get(b, "text", "") for b in content if _get(b, "type", "") == "text")
-            calls = [{"id": _get(b, "id"), "type": "function", "function": {"name": _get(b, "name"), "arguments": json.dumps(_get(b, "input"))}}
+            calls = [{"id": _get(b, "id"), "type": "function", "function": {"name": _get(b, "name"), "arguments": json.dumps(_get(b, "input"))},
+                      **({"extra_content": _get(b, "extra_content")} if keep_extra and _get(b, "extra_content") else {})}
                      for b in content if _get(b, "type", "") == "tool_use"]
             msg: dict = {"role": "assistant", "content": text or None}
             if calls:
@@ -84,6 +88,7 @@ class OpenAICompatClient:
         self._key, self._timeout, self._retries = api_key, timeout, max_retries
         self._url = base_url.rstrip("/") + "/chat/completions"
         self.label, self.key_env = label, key_env
+        self.keep_extra = "generativelanguage.googleapis.com" in base_url      # Gemini 3 needs its tool-call thought signature sent back
         self._schema_mode = True            # flips to False the first time a server rejects response_format=json_schema
         self.messages = _Messages(self)
 
@@ -168,8 +173,8 @@ class _Messages:
         def build(prompted: bool) -> dict:
             if prompted:
                 rule = ("Reply with one JSON object and nothing else, matching this JSON schema:\n" + json.dumps(schema))
-                return self._c._body(model, max_tokens, effort, messages=to_openai_messages((system + "\n\n" if system else "") + rule, messages))
-            return self._c._body(model, max_tokens, effort, messages=to_openai_messages(system, messages),
+                return self._c._body(model, max_tokens, effort, messages=to_openai_messages((system + "\n\n" if system else "") + rule, messages, self._c.keep_extra))
+            return self._c._body(model, max_tokens, effort, messages=to_openai_messages(system, messages, self._c.keep_extra),
                                  response_format={"type": "json_schema", "json_schema": {"name": output_format.__name__, "schema": schema, "strict": False}})
 
         prompted = not self._c._schema_mode
@@ -202,7 +207,7 @@ class _Messages:
     def stream(self, *, model: str, max_tokens: int, system: str | None = None, tools: list[dict] | None = None,
                messages: list[dict], output_config: dict | None = None, **_ignored) -> _Stream:
         body = self._c._body(model, max_tokens, (output_config or {}).get("effort"), stream=True,
-                             stream_options={"include_usage": True}, messages=to_openai_messages(system, messages))
+                             stream_options={"include_usage": True}, messages=to_openai_messages(system, messages, self._c.keep_extra))
         if tools:
             body["tools"] = _tools(tools)
             body["tool_choice"] = "auto"
@@ -266,8 +271,9 @@ class _Stream:
                     self._text.append(delta["content"])
                     yield SimpleNamespace(type="text", text=delta["content"])
                 for call in delta.get("tool_calls") or []:
-                    slot = self._calls.setdefault(call.get("index", 0), {"id": "", "name": "", "args": ""})
+                    slot = self._calls.setdefault(call.get("index", 0), {"id": "", "name": "", "args": "", "extra": None})
                     slot["id"] = call.get("id") or slot["id"]
+                    slot["extra"] = call.get("extra_content") or slot["extra"]
                     fn = call.get("function") or {}
                     slot["name"] = fn.get("name") or slot["name"]
                     slot["args"] += fn.get("arguments") or ""
@@ -286,6 +292,7 @@ class _Stream:
                 args = json.loads(slot["args"] or "{}")
             except json.JSONDecodeError:
                 args = {}
-            content.append(SimpleNamespace(type="tool_use", id=slot["id"] or f"call_{i}", name=slot["name"], input=args))
+            content.append(SimpleNamespace(type="tool_use", id=slot["id"] or f"call_{i}", name=slot["name"], input=args,
+                                           extra_content=slot["extra"]))
         stop = "tool_use" if self._calls else _STOP.get(self._finish or "stop", "end_turn")
         return SimpleNamespace(content=content, stop_reason=stop, usage=SimpleNamespace(**self._usage))

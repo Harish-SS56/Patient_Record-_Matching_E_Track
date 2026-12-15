@@ -20,7 +20,7 @@ them into entities, keep the links explainable, and let a reviewer fix the uncer
   checked against WCAG AA by a test, and every screen passes an automated accessibility scan at phone, tablet and desktop widths.
 * **AI layer (advisory, off the scoring path):** a reviewer copilot that gives a second opinion on uncertain pairs, a chat agent
   with nine read-only tools including retrieval over this repository's documentation, an MCP server exposing the same tools to
-  any MCP client, and no-code onboarding of a new source. Needs one provider key (Anthropic, Groq, NVIDIA or Hugging Face) and fails
+  any MCP client, and no-code onboarding of a new source. Needs one provider key (Anthropic, Gemini, Groq, NVIDIA or Hugging Face) and fails
   over to the next provider when one is out of quota; everything else works without it. See `docs/assistant.md` and `docs/onboarding.md`.
 
 ## Results
@@ -75,7 +75,7 @@ The full list, with numbers, is in [`docs/limitations.md`](docs/limitations.md).
   (blocking recall 99.8%, 95.8% at three times the noise). Both go to the review queue instead of being guessed.
 * The name-frequency features were counted over all records, which makes the dev score about 0.001 optimistic (0.9976 without it).
 * The shipped model was trained before blocking passes B10 and B11; it scores their pairs unchanged and a retrain would see them.
-* The AI layer is advisory and was measured with one provider (Claude); the Groq, NVIDIA and Hugging Face paths are not measured
+* The AI layer is advisory and was measured with one provider (Claude); the Gemini, Groq, NVIDIA and Hugging Face paths are not measured
   and the last two have not run live. A free-tier provider can run out of quota, and the app then works without it.
 * Sign-in is off by default, the admin role has no extra powers yet, and nothing here is approved for real patient data.
 
@@ -94,7 +94,7 @@ change the host ports (the database uses 5433 so it does not clash with a local 
 Without Docker, see `docs/runbook.md` (about 5 minutes with a local PostgreSQL 17).
 
 **Sign-in and AI features.** Copy `.env.example` to `.env`. To require sign-in set `AUTH_REQUIRED=true`, `JWT_SECRET` and a first
-administrator (`docs/runbook.md`, "Accounts and sign-in"). For the AI layer set any of `ANTHROPIC_API_KEY`, `GROQ_API_KEY`,
+administrator (`docs/runbook.md`, "Accounts and sign-in"). For the AI layer set any of `ANTHROPIC_API_KEY`, `GEMINI_API_KEY_1` (to `_5`), `GROQ_API_KEY`,
 `NVIDIA_API_KEY` or `HF_TOKEN`; with more than one, a provider that runs out of quota hands over to the next, and
 `python -m linkage llm-check` tests each. docker compose passes them through and keys are never committed or logged. The header
 shows which provider answers; the Claude figures in `docs/assistant.md` were measured with Claude, not with the others. Without a
