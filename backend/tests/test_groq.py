@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from linkage import config
-from linkage.assistant import copilot, groq, llm
+from linkage.assistant import copilot
+from linkage.assistant import openai_compat as groq
 from linkage.assistant.errors import AssistantUnavailable
 
 KEY = "gsk_test_key_do_not_leak"
@@ -82,7 +82,7 @@ def test_parse_sends_the_schema_and_effort_and_returns_a_validated_object(client
     assert res.parsed_output.verdict == "same" and res.stop_reason == "end_turn"
     assert (res.usage.input_tokens, res.usage.output_tokens) == (1000, 250)
     assert sent["json"]["response_format"]["json_schema"]["name"] == "PairVerdict"
-    assert sent["json"]["reasoning_effort"] == "medium" and sent["json"]["max_completion_tokens"] == 4000
+    assert sent["json"]["reasoning_effort"] == "medium" and sent["json"]["max_tokens"] == 4000
     assert sent["headers"]["Authorization"] == f"Bearer {KEY}"
 
 
@@ -185,18 +185,3 @@ def test_a_network_failure_is_reported_not_raised_raw(client, monkeypatch):
     monkeypatch.setattr(groq.httpx, "post", boom)
     with pytest.raises(AssistantUnavailable, match="Could not reach"):
         client.messages.parse(model="m", max_tokens=10, messages=[{"role": "user", "content": "q"}], output_format=copilot.PairVerdict)
-
-
-def test_provider_choice_follows_the_environment(monkeypatch):
-    for k in ("LLM_PROVIDER", "ANTHROPIC_API_KEY", "GROQ_API_KEY"):
-        monkeypatch.delenv(k, raising=False)
-    assert config.llm_provider() == "anthropic" and not config.assistant_enabled()
-    monkeypatch.setenv("GROQ_API_KEY", KEY)
-    assert config.llm_provider() == "groq" and config.assistant_enabled()          # only a Groq key: use it
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
-    assert config.llm_provider() == "anthropic"                                    # both keys: Anthropic unless told otherwise
-    monkeypatch.setenv("LLM_PROVIDER", "groq")
-    assert config.llm_provider() == "groq" and isinstance(llm.client(), groq.GroqClient)
-    monkeypatch.delenv("GROQ_API_KEY")
-    with pytest.raises(AssistantUnavailable, match="GROQ_API_KEY"):
-        llm.client()

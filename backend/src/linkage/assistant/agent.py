@@ -54,6 +54,7 @@ def stream_chat(ctx: tools.ToolContext, history: list[dict]) -> Iterator[dict]:
                         wrote = True
                         yield {"type": "text", "delta": event.text}
                 final = stream.get_final_message()
+            used_model = getattr(final, "model_used", None) or config.AGENT_MODEL
             usage["input_tokens"] += final.usage.input_tokens
             usage["output_tokens"] += final.usage.output_tokens
             if final.stop_reason == "refusal":
@@ -63,7 +64,7 @@ def stream_chat(ctx: tools.ToolContext, history: list[dict]) -> Iterator[dict]:
             if final.stop_reason != "tool_use" or not uses:
                 if final.stop_reason == "max_tokens":
                     yield {"type": "text", "delta": "\n\n(The answer was cut off; ask me to continue.)"}
-                yield {"type": "done", "usage": usage, "model": config.AGENT_MODEL}
+                yield {"type": "done", "usage": usage, "model": used_model}
                 return
             messages.append({"role": "assistant", "content": final.content})
             results = []
@@ -81,3 +82,5 @@ def stream_chat(ctx: tools.ToolContext, history: list[dict]) -> Iterator[dict]:
         yield {"type": "error", "message": "The assistant used too many tool calls for one question. Try asking it more narrowly."}
     except anthropic.APIError as exc:
         yield {"type": "error", "message": llm.explain_error(exc)}
+    except llm.AssistantUnavailable as exc:
+        yield {"type": "error", "message": str(exc)}

@@ -1,27 +1,24 @@
-"""One place that creates the language-model client: Anthropic by default, Groq when `LLM_PROVIDER=groq`.
+"""One place that creates the language-model client: every configured provider, tried in order (see failover.py).
 
-The key is read from the environment and never logged. Both clients expose the same two calls the assistant uses
-(`messages.parse` and `messages.stream`), so the copilot, the chat agent and onboarding do not know which one answers.
+Keys are read from the environment and never logged. The client offers the two calls the assistant uses (`messages.parse` and
+`messages.stream`), so the copilot, the chat agent and onboarding do not know which provider answers.
 """
 from __future__ import annotations
 
-import os
-
 import anthropic
 
-from .. import config
 from .errors import AssistantUnavailable  # noqa: F401  (re-exported: callers use llm.AssistantUnavailable)
+from .failover import FailoverClient
 
 
-def client():
-    provider = config.llm_provider()
-    if not config.assistant_enabled():
-        key = "GROQ_API_KEY" if provider == "groq" else "ANTHROPIC_API_KEY"
-        raise AssistantUnavailable(f"AI assistance is not configured: set {key} in .env (the matching itself works without it)")
-    if provider == "groq":
-        from .groq import GroqClient
-        return GroqClient(os.environ["GROQ_API_KEY"])
-    return anthropic.Anthropic(max_retries=2, timeout=90.0)
+def client(*, strict: bool = False) -> FailoverClient:
+    """Raises AssistantUnavailable (naming the missing keys) when no provider is configured.
+
+    strict=True uses the first provider only. An experiment that compares named models must not have another provider answer
+    in the middle of it."""
+    from .. import config
+    chain = config.provider_chain()
+    return FailoverClient(chain[:1] if strict else chain)
 
 
 def explain_error(exc: Exception) -> str:

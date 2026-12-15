@@ -399,6 +399,11 @@ def cmd_create_user(args) -> int:
     return 0
 
 
+def cmd_llm_check(args) -> int:
+    from .assistant import check
+    return check.run()
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -519,6 +524,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--password-env", help="read the password from this environment variable instead of prompting")
     s.add_argument("--reset", action="store_true", help="change the password of an existing user")
     s.set_defaults(func=cmd_create_user)
+
+    s = sub.add_parser("llm-check", help="test every configured AI provider (structured answers and tool calls)")
+    s.set_defaults(func=cmd_llm_check)
 
     s = sub.add_parser("serve", help="run the API (and the built React app, if frontend/dist exists)")
     s.add_argument("--host", default="127.0.0.1")

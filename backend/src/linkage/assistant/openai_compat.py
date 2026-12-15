@@ -1,12 +1,13 @@
-"""Groq (an OpenAI-compatible chat-completions API) behind the small part of the Anthropic client the assistant uses.
+"""Any OpenAI-compatible chat-completions API (Groq, Hugging Face router, NVIDIA NIM, OpenRouter, Ollama, vLLM, ...) behind the
+small part of the Anthropic client the assistant uses.
 
 The copilot, the chat agent and source onboarding call two methods, `messages.parse(...)` (one structured answer) and
 `messages.stream(...)` (a tool-using conversation). This class offers the same two methods and returns objects with the same
-attributes, so none of that code knows which provider answers. It is selected with `LLM_PROVIDER=groq` (or by having only a
-`GROQ_API_KEY`). The key is read from the environment, sent only in the Authorization header and never logged.
+attributes, so none of that code knows which provider answers. Providers are configured in `config.py`; the key is read from the
+environment, sent only in the Authorization header and never logged.
 
-Failures are raised as `AssistantUnavailable` (assistant/errors.py) with a message a reader can act on, which is what the routes already turn into
-a 503 or an error event.
+Failures are raised as `AssistantUnavailable` (assistant/errors.py) with a message a reader can act on and a `kind` that the
+failover layer uses to decide what to try next.
 """
 from __future__ import annotations
 
@@ -19,25 +20,32 @@ from pydantic import BaseModel, ValidationError
 
 from .errors import AssistantUnavailable
 
-URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 _STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use"}
 
 
-def _explain(status: int, body: str) -> str:
+def _explain(status: int, body: str, label: str = "Groq", key_env: str = "GROQ_API_KEY") -> tuple[str, str]:
+    """(message, kind) for a failed request."""
     low = body.lower()
     if status in (401, 403):
-        return "The Groq API key was rejected. Check GROQ_API_KEY."
-    if status == 429 and ("per day" in low or "rpd" in low):
-        return "The Groq key's daily request limit is used up; it resets within a day (a paid Groq tier lifts it)."
+        return f"The {label} API key was rejected. Check {key_env}.", "auth"
+    if status == 402 or "insufficient" in low and "credit" in low:
+        return f"The {label} account has no credit left.", "quota"
+    if status == 429 and ("per day" in low or "rpd" in low or "daily" in low):
+        return f"The {label} key's daily request limit is used up; it resets within a day (a paid tier lifts it).", "quota"
     if status == 429:
-        return "The Groq service is rate limited right now (the free tier has small per-minute limits). Try again in a minute."
+        return f"The {label} service is rate limited right now (free tiers have small per-minute limits). Try again in a minute.", "rate"
     if status == 413 or "too large" in low or "context length" in low:
-        return "The request was too large for the Groq model (free-tier token limit). Ask a narrower question."
+        return f"The request was too large for the {label} model (token limit). Ask a narrower question.", "other"
     if "tool_use_failed" in low or "failed to call a function" in low or "json_validate_failed" in low:
-        return "The model produced a malformed tool call or answer. Try again."
+        return "The model produced a malformed tool call or answer. Try again.", "bad_output"
     if status >= 500:
-        return "The Groq service had an error. Try again in a moment."
-    return f"The Groq request failed (HTTP {status})."
+        return f"The {label} service had an error. Try again in a moment.", "down"
+    return f"The {label} request failed (HTTP {status}).", "other"
+
+
+def _get(block, name, default=None):
+    return block.get(name, default) if isinstance(block, dict) else getattr(block, name, default)
 
 
 def to_openai_messages(system: str | None, messages: list[dict]) -> list[dict]:
@@ -49,9 +57,9 @@ def to_openai_messages(system: str | None, messages: list[dict]) -> list[dict]:
             out.append({"role": role, "content": content})
             continue
         if role == "assistant":
-            text = "".join(getattr(b, "text", "") for b in content if getattr(b, "type", "") == "text")
-            calls = [{"id": b.id, "type": "function", "function": {"name": b.name, "arguments": json.dumps(b.input)}}
-                     for b in content if getattr(b, "type", "") == "tool_use"]
+            text = "".join(_get(b, "text", "") for b in content if _get(b, "type", "") == "text")
+            calls = [{"id": _get(b, "id"), "type": "function", "function": {"name": _get(b, "name"), "arguments": json.dumps(_get(b, "input"))}}
+                     for b in content if _get(b, "type", "") == "tool_use"]
             msg: dict = {"role": "assistant", "content": text or None}
             if calls:
                 msg["tool_calls"] = calls
@@ -70,17 +78,25 @@ def _tools(schemas: list[dict] | None) -> list[dict]:
                                               "parameters": t["input_schema"]}} for t in schemas or []]
 
 
-class GroqClient:
-    def __init__(self, api_key: str, *, timeout: float = 90.0, max_retries: int = 2):
+class OpenAICompatClient:
+    def __init__(self, api_key: str | None, *, base_url: str = GROQ_BASE_URL, label: str = "Groq", key_env: str = "GROQ_API_KEY",
+                 timeout: float = 90.0, max_retries: int = 2):
         self._key, self._timeout, self._retries = api_key, timeout, max_retries
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self.label, self.key_env = label, key_env
+        self._schema_mode = True            # flips to False the first time a server rejects response_format=json_schema
         self.messages = _Messages(self)
 
     def _headers(self) -> dict:
-        return {"Authorization": f"Bearer {self._key}"}
+        return {"Authorization": f"Bearer {self._key}"} if self._key else {}
+
+    def _fail(self, status: int, text: str) -> AssistantUnavailable:
+        message, kind = _explain(status, text, self.label, self.key_env)
+        return AssistantUnavailable(message, kind)
 
     def _body(self, model: str, max_tokens: int, effort: str | None, **extra) -> dict:
-        body: dict = {"model": model, "max_completion_tokens": max_tokens, **extra}
-        if effort in ("low", "medium", "high") and model.startswith("openai/gpt-oss"):
+        body: dict = {"model": model, "max_tokens": max_tokens, **extra}
+        if effort in ("low", "medium", "high") and "gpt-oss" in model:
             body["reasoning_effort"] = effort
         return body
 
@@ -100,19 +116,37 @@ class GroqClient:
     def post(self, body: dict) -> dict:
         for attempt in range(self._retries + 1):
             try:
-                r = httpx.post(URL, headers=self._headers(), json=body, timeout=self._timeout)
+                r = httpx.post(self._url, headers=self._headers(), json=body, timeout=self._timeout)
             except httpx.TimeoutException as exc:
-                raise AssistantUnavailable("The Groq service timed out. Try again.") from exc
+                raise AssistantUnavailable(f"The {self.label} service timed out. Try again.", "down") from exc
             except httpx.HTTPError as exc:
-                raise AssistantUnavailable("Could not reach the Groq service. Check the network connection.") from exc
+                raise AssistantUnavailable(f"Could not reach the {self.label} service. Check the network connection.", "down") from exc
             if r.status_code == 200:
                 return r.json()
             wait = self.wait_seconds(r.headers, attempt) if r.status_code in (429, 500, 502, 503) else None
             if wait is not None and attempt < self._retries:
                 time.sleep(wait)
                 continue
-            raise AssistantUnavailable(_explain(r.status_code, r.text))
-        raise AssistantUnavailable("The Groq service did not answer.")          # pragma: no cover - loop always returns or raises
+            raise self._fail(r.status_code, r.text)
+        raise AssistantUnavailable(f"The {self.label} service did not answer.", "down")     # pragma: no cover - loop returns or raises
+
+
+GroqClient = OpenAICompatClient      # the name used before other providers were added
+
+
+def _extract_json(text: str) -> str:
+    """The JSON object in a model's reply: strips a code fence or chatter around it."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        text = text[text.find("{"):] if "{" in text else text
+    start, end = text.find("{"), text.rfind("}")
+    return text[start:end + 1] if start != -1 and end > start else text
+
+
+def _rejects_schema_mode(message: str) -> bool:
+    low = message.lower()
+    return "http 400" in low or "http 422" in low
 
 
 class _Messages:
@@ -121,22 +155,42 @@ class _Messages:
 
     def parse(self, *, model: str, max_tokens: int, system: str | None = None, messages: list[dict],
               output_format: type[BaseModel], output_config: dict | None = None, **_ignored) -> SimpleNamespace:
-        """One answer that must fit `output_format` (a Pydantic model); `parsed_output` is None if it never does."""
-        body = self._c._body(model, max_tokens, (output_config or {}).get("effort"),
-                             messages=to_openai_messages(system, messages),
-                             response_format={"type": "json_schema", "json_schema": {
-                                 "name": output_format.__name__, "schema": output_format.model_json_schema(), "strict": False}})
+        """One answer that must fit `output_format` (a Pydantic model); `parsed_output` is None if it never does.
+
+        Uses the server's JSON-schema mode when it has one. Some models and servers reject that parameter; the client then
+        remembers it and asks in plain words (the schema is put in the system prompt) and extracts the JSON from the reply.
+        """
+        schema = output_format.model_json_schema()
+        effort = (output_config or {}).get("effort")
         usage = {"input_tokens": 0, "output_tokens": 0}
         stop, parsed = "end_turn", None
+
+        def build(prompted: bool) -> dict:
+            if prompted:
+                rule = ("Reply with one JSON object and nothing else, matching this JSON schema:\n" + json.dumps(schema))
+                return self._c._body(model, max_tokens, effort, messages=to_openai_messages((system + "\n\n" if system else "") + rule, messages))
+            return self._c._body(model, max_tokens, effort, messages=to_openai_messages(system, messages),
+                                 response_format={"type": "json_schema", "json_schema": {"name": output_format.__name__, "schema": schema, "strict": False}})
+
+        prompted = not self._c._schema_mode
+        body = build(prompted)
         for _attempt in range(2):                         # one repair attempt if the JSON does not validate
-            data = self._c.post(body)
+            try:
+                data = self._c.post(body)
+            except AssistantUnavailable as exc:
+                if not prompted and _rejects_schema_mode(str(exc)):
+                    self._c._schema_mode, prompted = False, True
+                    body = build(True)
+                    data = self._c.post(body)
+                else:
+                    raise
             choice = data["choices"][0]
             usage["input_tokens"] += data.get("usage", {}).get("prompt_tokens", 0)
             usage["output_tokens"] += data.get("usage", {}).get("completion_tokens", 0)
             stop = _STOP.get(choice.get("finish_reason"), "end_turn")
             content = (choice["message"].get("content") or "").strip()
             try:
-                parsed = output_format.model_validate_json(content)
+                parsed = output_format.model_validate_json(_extract_json(content))
                 break
             except (ValidationError, ValueError) as exc:
                 body["messages"] = body["messages"] + [
@@ -178,22 +232,22 @@ class _Stream:
         try:
             for attempt in range(self._c._retries + 1):
                 wait = None
-                with httpx.stream("POST", URL, headers=self._c._headers(), json=self._body, timeout=self._c._timeout) as r:
+                with httpx.stream("POST", self._c._url, headers=self._c._headers(), json=self._body, timeout=self._c._timeout) as r:
                     if r.status_code != 200:
                         text = r.read().decode("utf-8", "replace")
                         if r.status_code in (429, 500, 502, 503) and attempt < self._c._retries:
                             wait = self._c.wait_seconds(r.headers, attempt)       # nothing was shown yet, so retrying is safe
                         if wait is None:
-                            raise AssistantUnavailable(_explain(r.status_code, text))
+                            raise self._c._fail(r.status_code, text)
                     else:
                         yield from self._read(r)
                         break
                 if wait is not None:
                     time.sleep(wait)
         except httpx.TimeoutException as exc:
-            raise AssistantUnavailable("The Groq service timed out. Try again.") from exc
+            raise AssistantUnavailable(f"The {self._c.label} service timed out. Try again.", "down") from exc
         except httpx.HTTPError as exc:
-            raise AssistantUnavailable("Could not reach the Groq service. Check the network connection.") from exc
+            raise AssistantUnavailable(f"Could not reach the {self._c.label} service. Check the network connection.", "down") from exc
         self._done = True
 
     def _read(self, r: httpx.Response):
@@ -202,7 +256,7 @@ class _Stream:
                 continue
             chunk = json.loads(line[6:])
             if chunk.get("error"):
-                raise AssistantUnavailable(_explain(400, json.dumps(chunk["error"])))
+                raise self._c._fail(400, json.dumps(chunk["error"]))
             usage = chunk.get("usage") or chunk.get("x_groq", {}).get("usage")
             if usage:
                 self._usage = {"input_tokens": usage.get("prompt_tokens", 0), "output_tokens": usage.get("completion_tokens", 0)}

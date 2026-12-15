@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -58,27 +59,81 @@ DOCS_DIR = REPO_ROOT / "docs"
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", REPO_ROOT / "frontend" / "dist"))
 
 # Optional AI assistance (reviewer copilot, chat agent). The matching pipeline never calls these models.
+@dataclass(frozen=True)
+class Provider:
+    name: str
+    label: str
+    kind: str                     # "anthropic" or "openai" (any OpenAI-compatible chat-completions server)
+    key_env: str
+    model: str
+    base_url: str | None = None
+    key_optional: bool = False    # a local server (Ollama, LM Studio) needs no key
+
+    @property
+    def api_key(self) -> str | None:
+        return os.environ.get(self.key_env) or None
+
+
+# Every provider is optional. Models can be changed with <NAME>_MODEL. The Hugging Face and NVIDIA defaults are starting
+# points, not verified claims: run `python -m linkage llm-check` after adding a key to see which capabilities work.
+_PRESETS: dict[str, dict] = {
+    "anthropic": dict(label="Anthropic", kind="anthropic", key_env="ANTHROPIC_API_KEY", model="claude-opus-5-5"),
+    "groq": dict(label="Groq", kind="openai", key_env="GROQ_API_KEY", base_url="https://api.groq.com/openai/v1", model="openai/gpt-oss-120b"),
+    "nvidia": dict(label="NVIDIA NIM", kind="openai", key_env="NVIDIA_API_KEY", base_url="https://integrate.api.nvidia.com/v1",
+                   model="meta/llama-3.3-70b-instruct"),
+    "huggingface": dict(label="Hugging Face", kind="openai", key_env="HF_TOKEN", base_url="https://router.huggingface.co/v1",
+                        model="openai/gpt-oss-120b"),
+    # any other OpenAI-compatible server: OpenRouter, Ollama (http://localhost:11434/v1), vLLM, LM Studio ...
+    "custom": dict(label="Custom endpoint", kind="openai", key_env="LLM_API_KEY", base_url=None, model="", key_optional=True),
+}
+_DEFAULT_ORDER = ("anthropic", "groq", "nvidia", "huggingface", "custom")
+_ENV_PREFIX = {"anthropic": "ANTHROPIC", "groq": "GROQ", "nvidia": "NVIDIA", "huggingface": "HF", "custom": "LLM"}
+
+
+def provider(name: str) -> Provider:
+    preset = _PRESETS[name]
+    model = os.environ.get(f"{_ENV_PREFIX[name]}_MODEL") or preset["model"]
+    base = os.environ.get("LLM_BASE_URL") if name == "custom" else preset.get("base_url")
+    return Provider(name=name, label=preset["label"], kind=preset["kind"], key_env=preset["key_env"], model=model, base_url=base,
+                    key_optional=preset.get("key_optional", False))
+
+
+def _usable(p: Provider) -> bool:
+    if p.name == "custom":
+        return bool(p.base_url and p.model)
+    return bool(p.api_key)
+
+
+def provider_chain() -> list[Provider]:
+    """Providers to try, in order. LLM_PROVIDERS="groq,nvidia" fixes the list; otherwise LLM_PROVIDER (if set) goes first and
+    every other provider that has a key follows in the default order, so a provider whose quota runs out hands over to the next."""
+    listed = [n.strip().lower() for n in os.environ.get("LLM_PROVIDERS", "").split(",") if n.strip()]
+    first = os.environ.get("LLM_PROVIDER", "").strip().lower()
+    names = listed or ([first] if first else []) + [n for n in _DEFAULT_ORDER if n != first]
+    seen: list[str] = []
+    for n in names:
+        if n in _PRESETS and n not in seen:
+            seen.append(n)
+    return [p for p in (provider(n) for n in seen) if _usable(p)]
+
+
 def llm_provider() -> str:
-    """'anthropic' (default) or 'groq'. LLM_PROVIDER picks one; without it, whichever key is present (Anthropic first)."""
-    choice = os.environ.get("LLM_PROVIDER", "").strip().lower()
-    if choice in ("anthropic", "groq"):
-        return choice
-    if not os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("GROQ_API_KEY"):
-        return "groq"
-    return "anthropic"
+    """Name of the provider tried first (shown in the UI). 'anthropic' when nothing is configured."""
+    chain = provider_chain()
+    return chain[0].name if chain else "anthropic"
 
 
-_DEFAULT_MODEL = {"anthropic": "claude-opus-5-5", "groq": "openai/gpt-oss-120b"}[llm_provider()]
-COPILOT_MODEL = os.environ.get("COPILOT_MODEL", _DEFAULT_MODEL)     # anthropic default chosen by docs/evaluation/llm_adjudication.md
-AGENT_MODEL = os.environ.get("AGENT_MODEL", _DEFAULT_MODEL)
+_PRIMARY = provider_chain()[0] if provider_chain() else provider("anthropic")
+COPILOT_MODEL = os.environ.get("COPILOT_MODEL", _PRIMARY.model)     # the Claude default was chosen by docs/evaluation/llm_adjudication.md
+AGENT_MODEL = os.environ.get("AGENT_MODEL", _PRIMARY.model)
 COPILOT_EFFORT = os.environ.get("COPILOT_EFFORT", "medium")   # low | medium | high
 AGENT_MAX_ROUNDS = int(os.environ.get("AGENT_MAX_ROUNDS", "8"))
 ASSISTANT_RATE_PER_MIN = int(os.environ.get("ASSISTANT_RATE_PER_MIN", "30"))   # calls to the language model, all clients
 
 
 def assistant_enabled() -> bool:
-    """True when the chosen provider has a key. The key itself is never read, logged or returned."""
-    return bool(os.environ.get("GROQ_API_KEY" if llm_provider() == "groq" else "ANTHROPIC_API_KEY"))
+    """True when at least one provider is configured. Keys are never logged or returned."""
+    return bool(provider_chain())
 
 
 def _git_sha() -> str:

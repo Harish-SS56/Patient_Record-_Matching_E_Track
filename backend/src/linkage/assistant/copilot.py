@@ -75,20 +75,23 @@ def suggest(conn: psycopg.Connection, model, a: int, b: int, *, model_version_id
             refresh: bool = False, origin: str = "copilot", llm_model: str | None = None, effort: str | None = None) -> dict:
     """A verdict for the pair (a < b). Cached by pair, language model and whether the model score was shown."""
     a, b = (a, b) if a < b else (b, a)
+    explicit = llm_model is not None              # an experiment names its model: exact cache, no failover to another provider
     llm_model = llm_model or config.COPILOT_MODEL
+    # a stored opinion from any configured provider's model counts: a quota that ran out yesterday must not cost the same question twice
+    cached_models = [llm_model] if explicit else list(dict.fromkeys([llm_model, *[p.model for p in config.provider_chain()]]))
     if not refresh:
         row = conn.execute(
-            "SELECT verdict, confidence, rationale, evidence, created_at FROM assistant_suggestion WHERE record_a = %s AND "
-            "record_b = %s AND llm_model = %s AND saw_model_score = %s AND model_version_id IS NOT DISTINCT FROM %s "
-            "ORDER BY created_at DESC LIMIT 1", (a, b, llm_model, with_model_score, model_version_id)).fetchone()
+            "SELECT verdict, confidence, rationale, evidence, created_at, llm_model FROM assistant_suggestion WHERE record_a = %s AND "
+            "record_b = %s AND llm_model = ANY(%s) AND saw_model_score = %s AND model_version_id IS NOT DISTINCT FROM %s "
+            "ORDER BY created_at DESC LIMIT 1", (a, b, cached_models, with_model_score, model_version_id)).fetchone()
         if row:
             return {"verdict": row[0], "confidence": row[1], "rationale": row[2], **row[3], "cached": True,
-                    "llm_model": llm_model, "created_at": row[4].isoformat()}
+                    "llm_model": row[5], "created_at": row[4].isoformat()}
     recs = context.fetch_records(conn, [a, b])
     if a not in recs or b not in recs:
         raise LookupError("one of the records does not exist")
     assessment = context.assess_pair(conn, model, a, b) if with_model_score else None
-    client = llm.client()
+    client = llm.client(strict=explicit)
     try:
         resp = client.messages.parse(model=llm_model, max_tokens=4000, system=SYSTEM,
                                      messages=[{"role": "user", "content": build_prompt(recs[a], recs[b], assessment)}],
@@ -99,6 +102,7 @@ def suggest(conn: psycopg.Connection, model, a: int, b: int, *, model_version_id
     if out is None:
         raise llm.AssistantUnavailable(f"the language model returned no verdict (stop reason {resp.stop_reason})")
     evidence = {"evidence_for": out.evidence_for, "evidence_against": out.evidence_against, "check_next": out.check_next}
+    llm_model = getattr(resp, "model_used", None) or llm_model        # the model that actually answered (it may be a fallback)
     conn.execute(
         "INSERT INTO assistant_suggestion (record_a, record_b, model_version_id, llm_model, verdict, confidence, rationale, "
         "evidence, origin, saw_model_score, input_tokens, output_tokens) VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s,%s)",
