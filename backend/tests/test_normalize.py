@@ -1,3 +1,84 @@
+# from datetime import date
+
+# import pytest
+
+# from linkage import normalize as N
+# from linkage.lexicon import canonical_given
+
+
+# @pytest.mark.parametrize("raw,expected", [
+#     ("  O'Brien ", "obrien"),
+#     ("Anne-Marie", "anne marie"),
+#     ("JOSÉ", "jose"),
+#     ("Dr. Smith", "smith"),
+#     ("", None),
+#     (None, None),
+#     ("unknown", None),
+# ])
+# def test_clean_name(raw, expected):
+#     assert N.clean_name(raw) == expected
+
+
+# @pytest.mark.parametrize("raw,expected", [
+#     ("M", "M"), ("male", "M"), ("Female", "F"), ("2", "F"), ("1", "M"), ("U", None), ("", None), (None, None),
+# ])
+# def test_clean_sex(raw, expected):
+#     assert N.clean_sex(raw) == expected
+
+
+# def test_clean_dob_rejects_placeholders_and_impossible_dates():
+#     assert N.clean_dob(date(1900, 1, 1)) is None            # PHARM placeholder
+#     assert N.clean_dob(date(1970, 1, 1)) is None            # epoch default
+#     assert N.clean_dob(date(1875, 5, 5)) is None
+#     assert N.clean_dob(date(2030, 1, 1), today=date(2025, 1, 1)) is None   # born after the record
+#     assert N.clean_dob(date(1980, 3, 26)) == date(1980, 3, 26)
+#     assert N.clean_dob(None) is None
+
+
+# @pytest.mark.parametrize("raw,expected", [
+#     ("+91 72911 82805", "7291182805"),
+#     ("74836-48293", "7483648293"),
+#     ("(307) 520-1167", "3075201167"),
+#     ("+13724964803", "3724964803"),
+#     ("0000000000", None),                                   # CLINIC placeholder
+#     ("12345", None),
+#     (None, None),
+# ])
+# def test_clean_phone(raw, expected):
+#     assert N.clean_phone(raw) == expected
+
+
+# def test_clean_street_expands_abbreviations_and_drops_units():
+#     a = N.clean_street("2359 Anne Motorway")
+#     b = N.clean_street("2359 ANNE Mtwy.")
+#     assert a is not None and a.startswith("2359 anne")
+#     assert N.clean_street("1379 Rachel Spurs #27") == N.clean_street("1379 Rachel Spurs")
+#     assert N.clean_street("UNKNOWN") is None                # HOSP placeholder
+
+
+# def test_clean_postal_keeps_digits_only():
+#     assert N.clean_postal("813 647") == "813647"
+#     assert N.clean_postal("") is None
+
+
+# def test_member_fragment_basics():
+#     assert N.clean_member_fragment("") is None
+#     assert N.clean_member_fragment(None) is None
+#     assert N.clean_member_fragment("  MCD53497 ").lower() == "mcd53497"
+
+
+# def test_nicknames_share_a_canonical_form():
+#     assert canonical_given("mike") == canonical_given("michael")
+#     assert canonical_given("bill") == canonical_given("william")
+#     assert canonical_given("zzzqx") == "zzzqx"
+
+
+# def test_normalise_input_splits_member_id_into_prefix_and_suffix():
+#     r = N.normalise_input({"given_name": "Asha", "family_name": "Rao", "member_id": "ABCD12345678WXYZ"}, "API", "k1")
+#     assert r.member_prefix and r.member_suffix
+#     assert r.member_prefix.lower().startswith("abcd1234")
+#     assert r.member_suffix.lower().endswith("5678wxyz")
+#     assert r.source == "API" and r.source_record_key == "k1"
 from datetime import date
 
 import pytest
@@ -79,3 +160,99 @@ def test_normalise_input_splits_member_id_into_prefix_and_suffix():
     assert r.member_prefix.lower().startswith("abcd1234")
     assert r.member_suffix.lower().endswith("5678wxyz")
     assert r.source == "API" and r.source_record_key == "k1"
+
+
+# ---------------------------------------------------------------------------
+# T1: tests for the extended nickname and spelling-variant table
+# Each pair is (variant, canonical name); both must fold to the same form.
+# ---------------------------------------------------------------------------
+
+def _assert_same_person(pairs):
+    for variant, name in pairs:
+        assert canonical_given(variant) == canonical_given(name), f"{variant} should match {name}"
+
+
+def test_t1_english_men_short_forms():
+    _assert_same_person([
+        ("abe", "abraham"), ("alfie", "alfred"), ("bernie", "bernard"), ("dom", "dominic"),
+        ("ernie", "ernest"), ("herb", "herbert"), ("howie", "howard"), ("lou", "louis"),
+        ("norm", "norman"), ("ollie", "oliver"), ("rog", "roger"), ("seb", "sebastian"),
+        ("wes", "wesley"), ("cliff", "clifford"), ("reggie", "reginald"),
+    ])
+
+
+def test_t1_english_women_short_forms():
+    _assert_same_person([
+        ("lottie", "charlotte"), ("josie", "josephine"), ("penny", "penelope"), ("ellie", "eleanor"),
+        ("evie", "evelyn"), ("lily", "lillian"), ("tilly", "matilda"), ("val", "valerie"),
+        ("nessa", "vanessa"), ("cassie", "cassandra"), ("bridie", "bridget"),
+    ])
+
+
+def test_t1_muslim_name_spellings():
+    _assert_same_person([
+        ("ahmad", "ahmed"), ("hussein", "hussain"), ("hasan", "hassan"), ("ebrahim", "ibrahim"),
+        ("ismael", "ismail"), ("yousuf", "yusuf"), ("fathima", "fatima"), ("aisha", "ayesha"),
+        ("zaynab", "zainab"),
+    ])
+
+
+def test_t1_indian_men_spellings_first_batch():
+    _assert_same_person([
+        ("narayana", "narayan"), ("govinda", "govind"), ("hareesh", "harish"), ("mahender", "mahendra"),
+        ("surender", "surendra"), ("rajender", "rajendra"), ("virender", "virendra"), ("asok", "ashok"),
+        ("aneel", "anil"),
+    ])
+
+
+def test_t1_indian_men_spellings_second_batch():
+    _assert_same_person([
+        ("shrikant", "srikanth"), ("shrinath", "srinath"), ("shridhar", "sridhar"), ("sudakar", "sudhakar"),
+        ("prasadh", "prasad"), ("venu", "venugopal"), ("raghavender", "raghavendra"),
+        ("madhav", "madhavan"), ("ramchandra", "ramachandran"),
+    ])
+
+
+def test_t1_indian_men_spellings_third_batch():
+    _assert_same_person([
+        ("jagadish", "jagdish"), ("pradip", "pradeep"), ("dileep", "dilip"), ("sudarsan", "sudarshan"),
+        ("laxman", "lakshman"), ("vinoth", "vinod"), ("vinai", "vinay"), ("navin", "naveen"),
+        ("ganpati", "ganapathi"),
+    ])
+
+
+def test_t1_punjabi_and_sikh_name_spellings():
+    _assert_same_person([
+        ("gurprit", "gurpreet"), ("harprit", "harpreet"), ("gurdip", "gurdeep"),
+        ("balvinder", "balwinder"), ("kuldip", "kuldeep"),
+    ])
+
+
+def test_t1_indian_women_spellings_first_batch():
+    _assert_same_person([
+        ("sangita", "sangeeta"), ("gita", "geeta"), ("saritha", "sarita"), ("savitha", "savita"),
+        ("padmavati", "padmavathi"), ("saraswathi", "saraswati"), ("parvathi", "parvati"),
+        ("jyothi", "jyoti"),
+    ])
+
+
+def test_t1_indian_women_spellings_second_batch():
+    _assert_same_person([
+        ("shanthi", "shanti"), ("revati", "revathi"), ("bharati", "bharathi"), ("vidhya", "vidya"),
+        ("mamatha", "mamta"), ("tejasvini", "tejaswini"), ("chaithanya", "chaitanya"),
+        ("sandya", "sandhya"),
+    ])
+
+
+def test_t1_different_names_stay_different():
+    # Similar-looking names that are NOT the same person must not be merged.
+    assert canonical_given("anil") != canonical_given("anita")
+    assert canonical_given("sunil") != canonical_given("sunita")
+    assert canonical_given("rahul") != canonical_given("rajesh")
+    assert canonical_given("vinod") != canonical_given("vinay")
+
+
+def test_t1_stephanie_short_forms_not_lost():
+    # "stephanie" was listed twice, so the second entry silently replaced the first.
+    assert canonical_given("steph") == canonical_given("stephanie")
+    assert canonical_given("stefanie") == canonical_given("stephanie")
