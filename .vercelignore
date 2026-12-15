@@ -1,0 +1,14 @@
+data
+data_generation
+predictions
+deploy
+.github
+backend/.venv
+backend/tests
+backend/experiments
+**/node_modules
+**/__pycache__
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+frontend/dist

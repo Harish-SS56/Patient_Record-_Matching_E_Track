@@ -312,3 +312,15 @@ def test_a_streamed_tool_call_carries_its_signature_into_the_final_message(monke
     with client.messages.stream(model="m", max_tokens=10, messages=[{"role": "user", "content": "q"}]) as s:
         final = s.get_final_message()
     assert final.content[0].extra_content == SIGNATURE
+
+
+def test_a_tool_calls_thought_signature_survives_the_message_conversion():
+    """Gemini 3 answers HTTP 400 on the step after a tool call unless the signature it attached comes back with the call."""
+    sig = {"google": {"thought_signature": "abc"}}
+    block = SimpleNamespace(type="tool_use", id="call_1", name="system_overview", input={}, extra_content=sig)
+    plain = SimpleNamespace(type="tool_use", id="call_2", name="x", input={})                  # a provider with no signature
+    out = failover.plain_messages([{"role": "assistant", "content": [block, plain]}])[0]["content"]
+    assert out[0]["extra_content"] == sig and "extra_content" not in out[1]
+    sent = oc.to_openai_messages(None, [{"role": "assistant", "content": out}], keep_extra=True)[0]["tool_calls"]
+    assert sent[0]["extra_content"] == sig and "extra_content" not in sent[1]
+    assert "extra_content" not in oc.to_openai_messages(None, [{"role": "assistant", "content": out}])[0]["tool_calls"][0]   # other servers

@@ -32,3 +32,6 @@ frontend/e2e/screenshots/
 frontend/test-results/
 frontend/playwright-report/
 .tmp_*.log
+
+# Vercel local link data
+.vercel

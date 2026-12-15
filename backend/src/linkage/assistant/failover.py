@@ -73,7 +73,10 @@ def plain_messages(messages: list[dict]) -> list[dict]:
                 if isinstance(b, dict) or hasattr(b, "model_dump"):
                     blocks.append(b)
                 elif getattr(b, "type", "") == "tool_use":
-                    blocks.append({"type": "tool_use", "id": b.id, "name": b.name, "input": b.input})
+                    block = {"type": "tool_use", "id": b.id, "name": b.name, "input": b.input}
+                    if getattr(b, "extra_content", None):        # Gemini 3's thought signature: the next request fails without it
+                        block["extra_content"] = b.extra_content
+                    blocks.append(block)
                 else:
                     blocks.append({"type": "text", "text": getattr(b, "text", "")})
             m = {**m, "content": blocks}
