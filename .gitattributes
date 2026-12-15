@@ -1,2 +1,5 @@
 * text=auto
 data/** -text
+backend/models/** -text
+frontend/src/api/schema.ts linguist-generated
+docs/api/openapi.json linguist-generated
