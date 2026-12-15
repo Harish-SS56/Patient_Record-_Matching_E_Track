@@ -120,8 +120,26 @@ def register(conn: psycopg.Connection, model: PairModel, *, activate: bool = Tru
     return row[0]
 
 
-def load_active_model(conn: psycopg.Connection) -> PairModel:
+def ensure_active_model(conn: psycopg.Connection) -> PairModel | None:
+    """The active model, loading it from the database registry.
+
+    A fresh database has no registry row but the repository ships a trained artifact in backend/models, so in that case the
+    newest artifact is registered and activated. Returns None when there is neither.
+    """
     row = conn.execute("SELECT name FROM model_version WHERE is_active").fetchone()
-    if not row:
-        raise RuntimeError("no active model: run `python -m linkage train` first")
-    return PairModel.load(config.ARTIFACT_DIR / row[0])
+    if row and (config.ARTIFACT_DIR / row[0] / "model.txt").exists():
+        return PairModel.load(config.ARTIFACT_DIR / row[0])
+    artifacts = sorted((p for p in config.ARTIFACT_DIR.glob("*") if (p / "model.txt").exists()),
+                       key=lambda p: p.stat().st_mtime) if config.ARTIFACT_DIR.exists() else []
+    if not artifacts:
+        return None
+    model = PairModel.load(artifacts[-1])
+    register(conn, model)
+    return model
+
+
+def load_active_model(conn: psycopg.Connection) -> PairModel:
+    model = ensure_active_model(conn)
+    if model is None:
+        raise RuntimeError("no active model and no artifact in backend/models: run `python -m linkage train` first")
+    return model

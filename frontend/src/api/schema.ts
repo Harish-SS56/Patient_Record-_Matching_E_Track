@@ -259,9 +259,10 @@ export interface components {
             effect: number;
             /**
              * Direction
+             * @description match / no_match: evidence for / against; neutral: nothing to compare (a missing value)
              * @enum {string}
              */
-            direction: "match" | "no_match";
+            direction: "match" | "no_match" | "neutral";
             /** Text */
             text: string;
         };

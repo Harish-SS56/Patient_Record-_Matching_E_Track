@@ -571,9 +571,11 @@
             "type": "string",
             "enum": [
               "match",
-              "no_match"
+              "no_match",
+              "neutral"
             ],
-            "title": "Direction"
+            "title": "Direction",
+            "description": "match / no_match: evidence for / against; neutral: nothing to compare (a missing value)"
           },
           "text": {
             "type": "string",

@@ -15,11 +15,15 @@ python -m linkage cluster                                # all partitions: entit
 python -m linkage serve                                  # http://127.0.0.1:8000  (/docs for the API)
 ```
 
-The trained model (`backend/models/<name>/`, about 1.5 MB) is committed, so `serve` works right after `migrate` and
-`ingest` + `cluster` without training.
+The trained model (`backend/models/<name>/`, about 1.5 MB) is committed and is registered and activated automatically the first
+time it is needed, so `cluster` and `serve` work on a fresh database without `train`. `block` and `cluster` without
+`--partition` process the whole database (measured in the container: 1.69 M candidate pairs, 76,451 entities, about 3 minutes in
+total). The per-partition loop above is for the rehearsal evaluation, where train, calib, dev and test must stay separate.
 
-Docker: `docker compose up --build`, then run the `ingest`, `block` and `cluster` commands with
-`docker compose exec app python -m linkage ...`.
+Docker: `docker compose up --build` (database on host port 5433, app on 8000), then
+`docker compose exec app python -m linkage ingest --partitions`, `... block`, `... cluster`. Verified end to end on 2026-12-15:
+migrations run on start, the model registers itself, the UI is served from the same container. `docker compose down -v`
+removes the containers and the database volume.
 
 UI: `cd frontend && npm ci && npm run build` (the API serves `frontend/dist`), or `npm run dev` for hot reload on :5173.
 

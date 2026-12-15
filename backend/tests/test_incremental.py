@@ -98,3 +98,12 @@ def test_late_batch_runner_handles_fifth_source_tsv(conn, model, mv, tmp_path):
     summary = late_batch.run_late_batch(conn, model, recs, batch="kickoff_test", model_version_id=mv)
     assert summary["records"] == 2
     assert summary["actions"].get("attached") == 1 and summary["actions"].get("new_entity") == 1
+
+
+def test_a_fresh_database_registers_the_shipped_artifact(conn, model):
+    """No train step needed: the committed model is registered and activated on first use."""
+    assert conn.execute("SELECT count(*) FROM model_version").fetchone()[0] == 0
+    loaded = training.load_active_model(conn)
+    assert loaded.name == model.name
+    assert conn.execute("SELECT name FROM model_version WHERE is_active").fetchone()[0] == model.name
+    assert training.load_active_model(conn).name == model.name        # idempotent

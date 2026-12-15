@@ -17,11 +17,14 @@ Development results (dev partition, pairwise): exact match F1 0.733, hand-tuned 
 ## Run it
 
 ```
-docker compose up --build        # UI + API on http://localhost:8000, database on :5432
-docker compose exec app python -m linkage ingest --partitions
-docker compose exec app python -m linkage block
-docker compose exec app python -m linkage cluster
+docker compose up --build        # UI + API on http://localhost:8000, database on localhost:5433
+docker compose exec app python -m linkage ingest --partitions   # 200,000 records, about 12 s
+docker compose exec app python -m linkage block                 # candidate pairs, about 90 s
+docker compose exec app python -m linkage cluster               # entities and links, about 90 s
 ```
+
+The trained model ships in `backend/models` and is registered automatically on first start. Set `DB_PORT` or `APP_PORT` to
+change the host ports (the database uses 5433 so it does not clash with a local PostgreSQL on 5432).
 
 Without Docker, see `docs/runbook.md` (about 5 minutes with a local PostgreSQL 17).
 

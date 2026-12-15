@@ -12,6 +12,7 @@ FROM python:3.11-slim AS app
 ARG GIT_SHA=unknown
 ENV GIT_SHA=${GIT_SHA} PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
+# LightGBM needs the OpenMP runtime, which the slim image does not include
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install -r backend/requirements.txt

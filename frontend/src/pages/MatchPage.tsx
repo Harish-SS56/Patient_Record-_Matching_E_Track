@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, type RecordIn } from "../api/client";
+import { api, type RecordIn, type Schemas } from "../api/client";
 import { Badge, Card, ErrorNote, Reasons, RecordLine } from "../components/ui";
 
 const EMPTY = {
@@ -28,6 +28,37 @@ export default function MatchPage({ onOpenEntity }: { onOpenEntity: (id: number)
   const match = useMutation({ mutationFn: (r: RecordIn) => api.match(r) });
   const add = useMutation({ mutationFn: (r: RecordIn) => api.addRecord(r) });
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+
+  const relevant = match.data?.matches.filter((m) => m.decision !== "no_match") ?? [];
+  const rest = match.data?.matches.filter((m) => m.decision === "no_match") ?? [];
+  const entityCard = (m: Schemas["EntityMatch"]) => (
+    <Card key={m.entity_id ?? "none"}>
+    <div className="mb-2 flex items-center gap-3">
+      <h3 className="font-medium">
+        {m.entity_id != null ? (
+          <button className="text-blue-700 underline" onClick={() => onOpenEntity(m.entity_id!)}>
+            Entity {m.entity_id}
+          </button>
+        ) : (
+          "Unlinked records"
+        )}
+      </h3>
+      <Badge decision={m.decision} />
+      <span className="text-sm text-slate-600">score {m.score.toFixed(3)}</span>
+    </div>
+    <ul className="space-y-3">
+      {m.records.map((r, i) => (
+        <li key={r.record.record_id} className="border-t border-slate-100 pt-2 first:border-0 first:pt-0">
+          <RecordLine r={r.record} />
+          <p className="mb-1 text-xs text-slate-500">
+            score {r.score.toFixed(3)} · found by {r.blocking_passes.join(", ")}
+          </p>
+          {i === 0 && <Reasons reasons={r.reasons} />}
+        </li>
+      ))}
+    </ul>
+    </Card>
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
@@ -105,35 +136,18 @@ export default function MatchPage({ onOpenEntity }: { onOpenEntity: (id: number)
               {match.data.candidates_scored} candidate records scored in {match.data.took_ms} ms · match at ≥{" "}
               {String(match.data.thresholds.t_review_high)}, review at ≥ {String(match.data.thresholds.t_review_low)}
             </p>
-            {match.data.matches.length === 0 && <Card>No candidate entity found: this looks like a new patient.</Card>}
-            {match.data.matches.map((m) => (
-              <Card key={m.entity_id ?? "none"}>
-                <div className="mb-2 flex items-center gap-3">
-                  <h3 className="font-medium">
-                    {m.entity_id != null ? (
-                      <button className="text-blue-700 underline" onClick={() => onOpenEntity(m.entity_id!)}>
-                        Entity {m.entity_id}
-                      </button>
-                    ) : (
-                      "Unlinked records"
-                    )}
-                  </h3>
-                  <Badge decision={m.decision} />
-                  <span className="text-sm text-slate-600">score {m.score.toFixed(3)}</span>
-                </div>
-                <ul className="space-y-3">
-                  {m.records.map((r, i) => (
-                    <li key={r.record.record_id} className="border-t border-slate-100 pt-2 first:border-0 first:pt-0">
-                      <RecordLine r={r.record} />
-                      <p className="mb-1 text-xs text-slate-500">
-                        score {r.score.toFixed(3)} · found by {r.blocking_passes.join(", ")}
-                      </p>
-                      {i === 0 && <Reasons reasons={r.reasons} />}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            ))}
+            {relevant.length === 0 && (
+              <Card>No likely match found: this looks like a new patient. Use “Add as new record” to store it.</Card>
+            )}
+            {relevant.map((m) => entityCard(m))}
+            {rest.length > 0 && (
+              <details className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                <summary className="cursor-pointer text-slate-700">
+                  {rest.length} other candidate{rest.length === 1 ? "" : "s"} below the review threshold (not the same person)
+                </summary>
+                <div className="mt-3 space-y-4">{rest.map((m) => entityCard(m))}</div>
+              </details>
+            )}
           </>
         )}
       </div>

@@ -52,7 +52,8 @@ class MatchRequest(BaseModel):
 class Reason(BaseModel):
     feature: str
     effect: float = Field(description="Contribution to the match log-odds; positive pushes toward 'same person'")
-    direction: Literal["match", "no_match"]
+    direction: Literal["match", "no_match", "neutral"] = Field(
+        description="match / no_match: evidence for / against; neutral: nothing to compare (a missing value)")
     text: str
 
 
