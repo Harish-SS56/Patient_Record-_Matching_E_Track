@@ -1,0 +1,198 @@
+{
+  "band": [
+    0.306,
+    0.9
+  ],
+  "pairs_in_band": 163,
+  "truly_same_in_band": 84,
+  "model_only": {
+    "pairs": 163,
+    "answered": 163,
+    "unsure": 0,
+    "errors": 0,
+    "coverage": 1.0,
+    "accuracy_when_answered": 0.638,
+    "accuracy_ci": [
+      0.5619,
+      0.7078
+    ],
+    "high_confidence": 163,
+    "accuracy_high_confidence": 0.638,
+    "confusion": {
+      "same_and_truly_same": 58,
+      "same_but_different": 33,
+      "different_but_truly_same": 26,
+      "different_and_truly_different": 46
+    },
+    "rule": "score >= t_link (0.56)"
+  },
+  "model_only_best_cutoff_in_hindsight": {
+    "accuracy": 0.681,
+    "cutoff": 0.809
+  },
+  "variants": {
+    "haiku_blind": {
+      "llm": "claude-haiku-5-5",
+      "informed": false,
+      "effort": "low",
+      "pairs": 163,
+      "answered": 111,
+      "unsure": 52,
+      "errors": 0,
+      "coverage": 0.681,
+      "accuracy_when_answered": 0.6667,
+      "accuracy_ci": [
+        0.5747,
+        0.7475
+      ],
+      "high_confidence": 31,
+      "accuracy_high_confidence": 0.7419,
+      "confusion": {
+        "same_and_truly_same": 53,
+        "same_but_different": 27,
+        "different_but_truly_same": 10,
+        "different_and_truly_different": 21
+      },
+      "model_only_on_same_pairs": 0.638,
+      "error_samples": []
+    },
+    "haiku_informed": {
+      "llm": "claude-haiku-5-5",
+      "informed": true,
+      "effort": "low",
+      "pairs": 163,
+      "answered": 89,
+      "unsure": 74,
+      "errors": 0,
+      "coverage": 0.546,
+      "accuracy_when_answered": 0.7416,
+      "accuracy_ci": [
+        0.642,
+        0.8212
+      ],
+      "high_confidence": 27,
+      "accuracy_high_confidence": 0.7407,
+      "confusion": {
+        "same_and_truly_same": 45,
+        "same_but_different": 15,
+        "different_but_truly_same": 8,
+        "different_and_truly_different": 21
+      },
+      "model_only_on_same_pairs": 0.638,
+      "error_samples": []
+    },
+    "opus_blind": {
+      "llm": "claude-opus-5-5",
+      "informed": false,
+      "effort": "medium",
+      "pairs": 163,
+      "answered": 127,
+      "unsure": 36,
+      "errors": 0,
+      "coverage": 0.7791,
+      "accuracy_when_answered": 0.874,
+      "accuracy_ci": [
+        0.8051,
+        0.9209
+      ],
+      "high_confidence": 22,
+      "accuracy_high_confidence": 0.9091,
+      "confusion": {
+        "same_and_truly_same": 61,
+        "same_but_different": 13,
+        "different_but_truly_same": 3,
+        "different_and_truly_different": 50
+      },
+      "model_only_on_same_pairs": 0.638,
+      "error_samples": []
+    },
+    "opus_informed": {
+      "llm": "claude-opus-5-5",
+      "informed": true,
+      "effort": "medium",
+      "pairs": 163,
+      "answered": 94,
+      "unsure": 30,
+      "errors": 39,
+      "coverage": 0.5767,
+      "accuracy_when_answered": 0.8511,
+      "accuracy_ci": [
+        0.7654,
+        0.9092
+      ],
+      "high_confidence": 15,
+      "accuracy_high_confidence": 1.0,
+      "confusion": {
+        "same_and_truly_same": 43,
+        "same_but_different": 13,
+        "different_but_truly_same": 1,
+        "different_and_truly_different": 37
+      },
+      "model_only_on_same_pairs": 0.638,
+      "error_samples": [
+        "HTTP 400 from the API: the account's credit balance ran out during this run"
+      ]
+    }
+  },
+  "f1_if_applied_automatically": {
+    "no_review": {
+      "precision": 0.99899,
+      "recall": 0.99743,
+      "f1": 0.99821
+    },
+    "oracle_reviewer_whole_band": {
+      "precision": 0.99977,
+      "recall": 0.99806,
+      "f1": 0.99891
+    },
+    "haiku_blind_all_answers": {
+      "precision": 0.99786,
+      "recall": 0.9963,
+      "f1": 0.99708
+    },
+    "haiku_blind_high_confidence_only": {
+      "precision": 0.99829,
+      "recall": 0.99716,
+      "f1": 0.99772
+    },
+    "haiku_informed_all_answers": {
+      "precision": 0.99829,
+      "recall": 0.99673,
+      "f1": 0.99751
+    },
+    "haiku_informed_high_confidence_only": {
+      "precision": 0.9984,
+      "recall": 0.9972,
+      "f1": 0.9978
+    },
+    "opus_blind_all_answers": {
+      "precision": 0.99879,
+      "recall": 0.99747,
+      "f1": 0.99813
+    },
+    "opus_blind_high_confidence_only": {
+      "precision": 0.99856,
+      "recall": 0.99747,
+      "f1": 0.99802
+    },
+    "opus_informed_all_answers": {
+      "precision": 0.99879,
+      "recall": 0.99743,
+      "f1": 0.99811
+    },
+    "opus_informed_high_confidence_only": {
+      "precision": 0.99899,
+      "recall": 0.99747,
+      "f1": 0.99823
+    }
+  },
+  "errors_by_region": {
+    "true_pairs_scored_below_band": 25,
+    "false_pairs_scored_above_band": 28
+  },
+  "notes": {
+    "partition": "dev",
+    "seed": 17,
+    "sampled_variants": {}
+  }
+}

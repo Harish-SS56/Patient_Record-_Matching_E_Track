@@ -2,7 +2,7 @@
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "linkage"
-MAY_USE_TRUTH = {"truth.py", "training.py", "report.py", "evaluate.py", "experiments.py", "cli.py"}
+MAY_USE_TRUTH = {"truth.py", "training.py", "report.py", "evaluate.py", "experiments.py", "adjudication.py", "cli.py"}
 
 
 def test_serving_and_matching_code_never_touches_labels():

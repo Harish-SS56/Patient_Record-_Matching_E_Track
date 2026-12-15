@@ -171,6 +171,23 @@ def cmd_robustness(args) -> int:
     return 0
 
 
+def cmd_assistant_eval(args) -> int:
+    from . import adjudication, config, training
+
+    with db.connect(autocommit=True) as conn:
+        model = training.load_active_model(conn)
+        res = adjudication.run(conn, model, partition=args.partition, url=config.database_url(), workers=args.workers)
+    adjudication.write(res)
+    print(adjudication.to_markdown(res))
+    return 0
+
+
+def cmd_mcp(args) -> int:
+    from . import mcp_server
+
+    return mcp_server.main()
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -236,6 +253,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-retrain", action="store_true")
     s.add_argument("--summary-only", action="store_true")
     s.set_defaults(func=cmd_robustness)
+
+    s = sub.add_parser("assistant-eval", help="measure the language-model copilot against ground truth on dev (needs ANTHROPIC_API_KEY)")
+    s.add_argument("--partition", default="dev", choices=["train", "calib", "dev"])
+    s.add_argument("--workers", type=int, default=8)
+    s.set_defaults(func=cmd_assistant_eval)
+
+    s = sub.add_parser("mcp", help="run the MCP server (stdio) that exposes the assistant's tools to MCP clients")
+    s.set_defaults(func=cmd_mcp)
 
     s = sub.add_parser("serve", help="run the API (and the built React app, if frontend/dist exists)")
     s.add_argument("--host", default="127.0.0.1")
