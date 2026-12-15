@@ -1,70 +1,88 @@
 {
   "partition": "dev",
-  "model": "lgbm-3f37895b",
+  "model": "lgbm-237c3602",
   "thresholds": {
-    "t_link": 0.5,
-    "t_merge": 0.5,
-    "t_review_low": 0.174,
+    "t_link": 0.42,
+    "t_merge": 0.42,
+    "t_review_low": 0.122,
     "t_review_high": 0.9,
-    "dev_f1": 0.9965553100220979
+    "dev_f1": 0.9984113088869435
   },
   "records": 11982,
-  "candidate_pairs": 24513,
+  "candidate_pairs": 26323,
   "blocking": {
     "records": 11982,
     "true_pairs": 15421,
-    "candidate_pairs": 24513,
-    "recall": 0.9865118993580183,
-    "precision": 0.6206094725247828,
-    "reduction_ratio": 0.9996584894870058,
+    "candidate_pairs": 26323,
+    "recall": 0.9951365021723624,
+    "precision": 0.5829882612164267,
+    "reduction_ratio": 0.9996332729068842,
     "passes": {
       "B1": {
         "pairs": 15837,
         "recall": 0.786784255236366,
         "precision": 0.7661173201995327,
-        "only_this_pass": 40
+        "only_this_pass": 15
       },
       "B2": {
-        "pairs": 10136,
-        "recall": 0.6567019000064847,
-        "precision": 0.9991120757695343,
+        "pairs": 10174,
+        "recall": 0.6591660722391544,
+        "precision": 0.9991153921761352,
         "only_this_pass": 3
       },
       "B3": {
         "pairs": 13608,
         "recall": 0.6197393165164387,
         "precision": 0.7023074661963551,
-        "only_this_pass": 397
+        "only_this_pass": 133
       },
       "B4": {
         "pairs": 5171,
         "recall": 0.2741715842033591,
         "precision": 0.8176368207309999,
-        "only_this_pass": 60
+        "only_this_pass": 9
       },
       "B5": {
-        "pairs": 308,
-        "recall": 0.004215031450619285,
-        "precision": 0.21103896103896103,
-        "only_this_pass": 65
+        "pairs": 127,
+        "recall": 0.0005836197393165165,
+        "precision": 0.07086614173228346,
+        "only_this_pass": 9
       },
       "B6": {
-        "pairs": 11169,
-        "recall": 0.7087089034433565,
-        "precision": 0.978511952726296,
-        "only_this_pass": 298
+        "pairs": 11236,
+        "recall": 0.711627002139939,
+        "precision": 0.9766820932716269,
+        "only_this_pass": 87
       },
       "B7": {
         "pairs": 12861,
         "recall": 0.7988457298489073,
         "precision": 0.9578570873182489,
-        "only_this_pass": 65
+        "only_this_pass": 23
       },
       "B8": {
-        "pairs": 737,
-        "recall": 0.04727319888463783,
-        "precision": 0.989145183175034,
-        "only_this_pass": 207
+        "pairs": 738,
+        "recall": 0.04733804552233967,
+        "precision": 0.989159891598916,
+        "only_this_pass": 21
+      },
+      "B9": {
+        "pairs": 0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "only_this_pass": 0
+      },
+      "B10": {
+        "pairs": 13241,
+        "recall": 0.8408663510796965,
+        "precision": 0.9793066988898119,
+        "only_this_pass": 34
+      },
+      "B11": {
+        "pairs": 13198,
+        "recall": 0.6939887166850399,
+        "precision": 0.810880436429762,
+        "only_this_pass": 100
       }
     }
   },
@@ -80,155 +98,152 @@
     "true_groups": 4560
   },
   "E1_rules": {
-    "precision": 0.9661151031709407,
-    "recall": 0.9503274755203943,
-    "f1": 0.9581562602157568,
-    "tp": 14655,
-    "fp": 514,
-    "fn": 766,
+    "precision": 0.9658986175115207,
+    "recall": 0.9514298683613255,
+    "f1": 0.9586096501257717,
+    "tp": 14672,
+    "fp": 518,
+    "fn": 749,
     "records": 11982,
-    "pred_groups": 4803,
+    "pred_groups": 4797,
     "true_groups": 4560,
     "threshold": 0.66
   },
   "E2_model_components_only": {
-    "precision": 0.9870814319686355,
-    "recall": 0.9959146618247844,
-    "f1": 0.9914783731439638,
-    "tp": 15358,
-    "fp": 201,
-    "fn": 63,
+    "precision": 0.9869888475836431,
+    "recall": 0.9985733739705597,
+    "f1": 0.9927473165071077,
+    "tp": 15399,
+    "fp": 203,
+    "fn": 22,
     "records": 11982,
-    "pred_groups": 4565,
+    "pred_groups": 4551,
     "true_groups": 4560
   },
   "E2_model_consistent_clusters": {
-    "precision": 0.998827437951925,
-    "recall": 0.9942934958822385,
-    "f1": 0.9965553100220979,
-    "tp": 15333,
-    "fp": 18,
-    "fn": 88,
+    "precision": 0.998378939177798,
+    "recall": 0.998443680695156,
+    "f1": 0.9984113088869435,
+    "tp": 15397,
+    "fp": 25,
+    "fn": 24,
     "records": 11982,
-    "pred_groups": 4588,
+    "pred_groups": 4568,
     "true_groups": 4560,
-    "threshold": 0.5,
-    "components_split": 22,
+    "threshold": 0.42,
+    "components_split": 16,
     "components_over_25": 0
   },
   "pair_level": {
-    "positives": 15213,
-    "predicted_positive": 15228,
-    "true_positive": 15181,
-    "precision": 0.9969135802469136,
-    "recall": 0.9978965358574903
+    "positives": 15346,
+    "predicted_positive": 15347,
+    "true_positive": 15304,
+    "precision": 0.9971981494754675,
+    "recall": 0.9972631304574482
   },
   "error_analysis": {
-    "false_positive_pairs": 18,
-    "false_negative_pairs": 88,
+    "false_positive_pairs": 25,
+    "false_negative_pairs": 24,
     "true_pairs": 15421,
     "fp_by_lookalike": {
-      "twin": 14,
-      "jr_sr + same name": 4
+      "twin": 23,
+      "family": 2
     },
     "fn_by_cause": {
-      "not proposed by blocking": 62,
-      "scored above threshold but split by clustering": 14,
-      "scored below threshold": 12
+      "not proposed by blocking": 16,
+      "scored below threshold": 7,
+      "scored above threshold but split by clustering": 1
     },
     "fn_by_noise_tag": [
       {
         "tag": "phone_missing",
-        "missed_pairs": 52,
-        "share_of_misses": 0.5909090909090909,
-        "miss_rate_when_present": 0.012070566388115135
+        "missed_pairs": 18,
+        "share_of_misses": 0.75,
+        "miss_rate_when_present": 0.004178272980501393
       },
       {
         "tag": "initial_given",
-        "missed_pairs": 32,
-        "share_of_misses": 0.36363636363636365,
-        "miss_rate_when_present": 0.01790710688304421
-      },
-      {
-        "tag": "nickname",
-        "missed_pairs": 27,
-        "share_of_misses": 0.3068181818181818,
-        "miss_rate_when_present": 0.012778040700425935
+        "missed_pairs": 15,
+        "share_of_misses": 0.625,
+        "miss_rate_when_present": 0.008393956351426972
       },
       {
         "tag": "old_address",
-        "missed_pairs": 25,
-        "share_of_misses": 0.2840909090909091,
-        "miss_rate_when_present": 0.008302889405513119
-      },
-      {
-        "tag": "member_missing",
-        "missed_pairs": 22,
-        "share_of_misses": 0.25,
-        "miss_rate_when_present": 0.010541447053186392
-      },
-      {
-        "tag": "given_typo",
-        "missed_pairs": 22,
-        "share_of_misses": 0.25,
-        "miss_rate_when_present": 0.013480392156862746
-      },
-      {
-        "tag": "family_typo",
-        "missed_pairs": 22,
-        "share_of_misses": 0.25,
-        "miss_rate_when_present": 0.011016524787180772
-      },
-      {
-        "tag": "placeholder",
-        "missed_pairs": 21,
-        "share_of_misses": 0.23863636363636365,
-        "miss_rate_when_present": 0.03626943005181347
-      },
-      {
-        "tag": "swapped_names",
-        "missed_pairs": 21,
-        "share_of_misses": 0.23863636363636365,
-        "miss_rate_when_present": 0.019056261343012703
+        "missed_pairs": 12,
+        "share_of_misses": 0.5,
+        "miss_rate_when_present": 0.003985386914646297
       },
       {
         "tag": "dob_missing",
-        "missed_pairs": 18,
-        "share_of_misses": 0.20454545454545456,
-        "miss_rate_when_present": 0.024193548387096774
+        "missed_pairs": 10,
+        "share_of_misses": 0.4166666666666667,
+        "miss_rate_when_present": 0.013440860215053764
+      },
+      {
+        "tag": "nickname",
+        "missed_pairs": 6,
+        "share_of_misses": 0.25,
+        "miss_rate_when_present": 0.002839564600094652
+      },
+      {
+        "tag": "placeholder",
+        "missed_pairs": 6,
+        "share_of_misses": 0.25,
+        "miss_rate_when_present": 0.010362694300518135
+      },
+      {
+        "tag": "addr_typo",
+        "missed_pairs": 5,
+        "share_of_misses": 0.20833333333333334,
+        "miss_rate_when_present": 0.0032938076416337285
+      },
+      {
+        "tag": "member_missing",
+        "missed_pairs": 5,
+        "share_of_misses": 0.20833333333333334,
+        "miss_rate_when_present": 0.0023957834211787254
+      },
+      {
+        "tag": "family_phonetic",
+        "missed_pairs": 5,
+        "share_of_misses": 0.20833333333333334,
+        "miss_rate_when_present": 0.007668711656441718
+      },
+      {
+        "tag": "dob_year",
+        "missed_pairs": 4,
+        "share_of_misses": 0.16666666666666666,
+        "miss_rate_when_present": 0.007590132827324478
+      },
+      {
+        "tag": "maiden_name",
+        "missed_pairs": 4,
+        "share_of_misses": 0.16666666666666666,
+        "miss_rate_when_present": 0.011940298507462687
       },
       {
         "tag": "phone_typo",
-        "missed_pairs": 15,
-        "share_of_misses": 0.17045454545454544,
-        "miss_rate_when_present": 0.017123287671232876
-      },
-      {
-        "tag": "addr_missing",
-        "missed_pairs": 14,
-        "share_of_misses": 0.1590909090909091,
-        "miss_rate_when_present": 0.006102877070619006
+        "missed_pairs": 4,
+        "share_of_misses": 0.16666666666666666,
+        "miss_rate_when_present": 0.0045662100456621
       }
     ],
     "fn_by_source_pair": {
-      "PHARM / PHARM": 26,
-      "HOSP / PHARM": 13,
-      "HOSP / HOSP": 11,
-      "CLINIC / CLINIC": 11,
-      "CLINIC / PHARM": 9,
-      "CLAIMS / CLAIMS": 5,
-      "CLAIMS / PHARM": 4,
-      "CLINIC / HOSP": 4,
-      "CLAIMS / CLINIC": 3,
-      "CLAIMS / HOSP": 2
+      "CLINIC / CLINIC": 7,
+      "PHARM / PHARM": 6,
+      "HOSP / HOSP": 3,
+      "CLINIC / PHARM": 3,
+      "CLAIMS / CLAIMS": 2,
+      "CLINIC / HOSP": 1,
+      "HOSP / PHARM": 1,
+      "CLAIMS / CLINIC": 1
     },
     "fp_by_source_pair": {
-      "PHARM / PHARM": 4,
-      "CLINIC / HOSP": 4,
+      "CLINIC / HOSP": 10,
+      "PHARM / PHARM": 5,
       "HOSP / PHARM": 3,
+      "CLAIMS / HOSP": 3,
       "HOSP / HOSP": 2,
-      "CLINIC / CLINIC": 2,
-      "CLAIMS / HOSP": 1,
       "CLAIMS / PHARM": 1,
       "CLINIC / PHARM": 1
     },
@@ -259,7 +274,7 @@
           "postal": "772467"
         },
         "kind": "false positive",
-        "score": 1.0,
+        "score": 0.9979166666666667,
         "tags": [
           "member_missing",
           "old_address",
@@ -293,113 +308,11 @@
           "postal": "78326"
         },
         "kind": "false positive",
-        "score": 0.9919028340080972,
+        "score": 0.9976539589442815,
         "tags": [
           "dob_day",
           "initial_given",
           "swapped_names"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 20840,
-          "given": "erica",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "b": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "kind": "false positive",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "initial_given",
-          "member_missing",
-          "phone_missing"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 21404,
-          "given": "erica",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "b": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "kind": "false positive",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "initial_given",
-          "member_missing",
-          "phone_missing"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 23991,
-          "given": "erica",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "b": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "kind": "false positive",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "initial_given",
-          "member_missing",
-          "phone_missing"
         ]
       },
       {
@@ -428,7 +341,7 @@
           "postal": null
         },
         "kind": "false positive",
-        "score": 0.971830985915493,
+        "score": 0.9381443298969072,
         "tags": [
           "addr_missing",
           "dob_day",
@@ -462,7 +375,7 @@
           "postal": "35826"
         },
         "kind": "false positive",
-        "score": 0.9238095238095239,
+        "score": 0.9381443298969072,
         "tags": [
           "addr_missing",
           "member_missing",
@@ -495,7 +408,7 @@
           "postal": "772467"
         },
         "kind": "false positive",
-        "score": 0.9238095238095239,
+        "score": 0.9166666666666666,
         "tags": [
           "family_phonetic",
           "old_address",
@@ -505,33 +418,37 @@
       },
       {
         "a": {
-          "record_id": 12640,
-          "given": "heather",
-          "family": "hanson",
+          "record_id": 48204,
+          "given": "omsha",
+          "family": "som",
           "middle": null,
-          "dob": "2012-11-10",
+          "dob": "2025-05-29",
           "sex": "F",
-          "phone": "5752030706",
-          "street": "814 johnson extension",
-          "city": "vanessaborough",
-          "postal": "35826"
+          "phone": "7229067149",
+          "street": "h no 127 23 chakarborty",
+          "city": "kottayam",
+          "postal": "613985"
         },
         "b": {
-          "record_id": 90166,
-          "given": "leah",
-          "family": "hanson",
+          "record_id": 80468,
+          "given": "som",
+          "family": "eessha",
           "middle": null,
-          "dob": "2012-11-10",
+          "dob": null,
           "sex": "F",
-          "phone": "5752030706",
-          "street": "814 johnson extension",
-          "city": "vanessaborough",
-          "postal": "35826"
+          "phone": null,
+          "street": "h no 127 23 chakraborty",
+          "city": "kottayam",
+          "postal": "613985"
         },
         "kind": "false positive",
-        "score": 0.8,
+        "score": 0.9166666666666666,
         "tags": [
-          "old_address"
+          "addr_typo",
+          "dob_missing",
+          "given_typo",
+          "phone_missing",
+          "swapped_names"
         ]
       },
       {
@@ -560,10 +477,41 @@
           "postal": "78326"
         },
         "kind": "false positive",
-        "score": 0.765625,
+        "score": 0.8295454545454546,
         "tags": [
           "dob_day",
           "initial_given"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 12640,
+          "given": "heather",
+          "family": "hanson",
+          "middle": null,
+          "dob": "2012-11-10",
+          "sex": "F",
+          "phone": "5752030706",
+          "street": "814 johnson extension",
+          "city": "vanessaborough",
+          "postal": "35826"
+        },
+        "b": {
+          "record_id": 90166,
+          "given": "leah",
+          "family": "hanson",
+          "middle": null,
+          "dob": "2012-11-10",
+          "sex": "F",
+          "phone": "5752030706",
+          "street": "814 johnson extension",
+          "city": "vanessaborough",
+          "postal": "35826"
+        },
+        "kind": "false positive",
+        "score": 0.8295454545454546,
+        "tags": [
+          "old_address"
         ]
       },
       {
@@ -592,7 +540,7 @@
           "postal": "35826"
         },
         "kind": "false positive",
-        "score": 0.765625,
+        "score": 0.8295454545454546,
         "tags": [
           "old_address"
         ]
@@ -611,360 +559,91 @@
           "postal": null
         },
         "b": {
-          "record_id": 95759,
+          "record_id": 118738,
           "given": "leah",
           "family": "hanson",
           "middle": null,
           "dob": "2012-11-10",
           "sex": "F",
-          "phone": null,
-          "street": "814 johnson extension",
-          "city": "vanessaborough",
+          "phone": "5752030706",
+          "street": null,
+          "city": null,
           "postal": "35826"
         },
         "kind": "false positive",
-        "score": 0.765625,
+        "score": 0.6363636363636364,
         "tags": [
           "addr_missing",
           "member_missing",
-          "old_address",
-          "phone_missing"
-        ]
-      }
-    ],
-    "fn_examples": [
-      {
-        "a": {
-          "record_id": 24654,
-          "given": "pam",
-          "family": "wagner",
-          "middle": "K",
-          "dob": "1946-10-17",
-          "sex": "F",
-          "phone": "2662953732",
-          "street": "401 castillo villages",
-          "city": "south samuel",
-          "postal": "35286"
-        },
-        "b": {
-          "record_id": 31283,
-          "given": "pma",
-          "family": "wagner",
-          "middle": "K",
-          "dob": "1946-10-17",
-          "sex": "F",
-          "phone": null,
-          "street": "401 castillo villages",
-          "city": "south samuel",
-          "postal": "35286"
-        },
-        "kind": "false negative",
-        "score": 0.9983181971072991,
-        "tags": [
-          "given_typo",
-          "phone_missing",
-          "phone_typo"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 17267,
-          "given": "sarah",
-          "family": "mitchell",
-          "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
-        },
-        "b": {
-          "record_id": 87283,
-          "given": "sally",
-          "family": "mitchell",
-          "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "nickname"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 23002,
-          "given": "eileen",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": "4195906475",
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "b": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "initial_given",
-          "member_missing",
-          "phone_missing"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "b": {
-          "record_id": 88863,
-          "given": "eleen",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": "4195906475",
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "given_typo",
-          "initial_given",
-          "member_missing",
-          "phone_missing"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 39847,
-          "given": "e",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": null,
-          "city": null,
-          "postal": null
-        },
-        "b": {
-          "record_id": 89208,
-          "given": "eileen",
-          "family": "white",
-          "middle": null,
-          "dob": "2025-06-22",
-          "sex": "F",
-          "phone": null,
-          "street": "503 victoria summit",
-          "city": "new sheryl",
-          "postal": "99515"
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "addr_missing",
-          "initial_given",
-          "member_missing",
-          "phone_missing",
-          "phone_typo"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 38438,
-          "given": "a",
-          "family": "jones",
-          "middle": null,
-          "dob": "1939-12-13",
-          "sex": "F",
-          "phone": null,
-          "street": "3271 shannon spur",
-          "city": "schroederton",
-          "postal": "05902"
-        },
-        "b": {
-          "record_id": 38880,
-          "given": "andrea",
-          "family": "jones",
-          "middle": null,
-          "dob": "1939-12-14",
-          "sex": "F",
-          "phone": null,
-          "street": "143 amber streets",
-          "city": "michaelport",
-          "postal": "38443"
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "dob_day",
-          "initial_given",
-          "old_address",
-          "placeholder"
-        ]
-      },
-      {
-        "a": {
-          "record_id": 38438,
-          "given": "a",
-          "family": "jones",
-          "middle": null,
-          "dob": "1939-12-13",
-          "sex": "F",
-          "phone": null,
-          "street": "3271 shannon spur",
-          "city": "schroederton",
-          "postal": "05902"
-        },
-        "b": {
-          "record_id": 45424,
-          "given": "andrea",
-          "family": "jones",
-          "middle": null,
-          "dob": "1939-12-14",
-          "sex": "F",
-          "phone": null,
-          "street": "143 amber streets",
-          "city": "michaelport",
-          "postal": "38443"
-        },
-        "kind": "false negative",
-        "score": 0.9908814589665653,
-        "tags": [
-          "dob_day",
-          "initial_given",
           "old_address"
         ]
       },
       {
         "a": {
-          "record_id": 13313,
-          "given": "pam",
-          "family": "wagner",
+          "record_id": 1156,
+          "given": "pushti",
+          "family": "mann",
           "middle": null,
-          "dob": "1946-10-17",
-          "sex": "F",
-          "phone": "2662957332",
-          "street": "401 castillo villages",
-          "city": "south samuel",
-          "postal": "35286"
-        },
-        "b": {
-          "record_id": 31283,
-          "given": "pma",
-          "family": "wagner",
-          "middle": "K",
-          "dob": "1946-10-17",
+          "dob": "2013-07-14",
           "sex": "F",
           "phone": null,
-          "street": "401 castillo villages",
-          "city": "south samuel",
-          "postal": "35286"
+          "street": "236 6 aggarwal",
+          "city": "kadapa",
+          "postal": "739078"
         },
-        "kind": "false negative",
-        "score": 0.8333333333333334,
+        "b": {
+          "record_id": 61295,
+          "given": "nnilima",
+          "family": "mann",
+          "middle": "B",
+          "dob": "2013-07-14",
+          "sex": "F",
+          "phone": null,
+          "street": "236 6 aggarwal",
+          "city": "kadapa",
+          "postal": "739078"
+        },
+        "kind": "false positive",
+        "score": 0.574468085106383,
         "tags": [
           "given_typo",
-          "member_missing",
-          "phone_missing"
+          "member_missing"
         ]
       },
       {
         "a": {
-          "record_id": 17267,
-          "given": "sarah",
-          "family": "mitchell",
+          "record_id": 8420,
+          "given": "pushti",
+          "family": "mann",
           "middle": null,
-          "dob": "1971-06-27",
+          "dob": "2013-07-14",
           "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
+          "phone": null,
+          "street": "236 6 aggarwal",
+          "city": "kadapa",
+          "postal": "739078"
         },
         "b": {
-          "record_id": 76695,
-          "given": "sally",
-          "family": "mitchell",
-          "middle": null,
-          "dob": "1971-06-27",
+          "record_id": 61295,
+          "given": "nnilima",
+          "family": "mann",
+          "middle": "B",
+          "dob": "2013-07-14",
           "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
+          "phone": null,
+          "street": "236 6 aggarwal",
+          "city": "kadapa",
+          "postal": "739078"
         },
-        "kind": "false negative",
-        "score": 0.765625,
+        "kind": "false positive",
+        "score": 0.574468085106383,
         "tags": [
-          "nickname"
+          "given_typo",
+          "member_missing"
         ]
-      },
-      {
-        "a": {
-          "record_id": 76695,
-          "given": "sally",
-          "family": "mitchell",
-          "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
-        },
-        "b": {
-          "record_id": 84486,
-          "given": "sarah",
-          "family": "mitcell",
-          "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
-        },
-        "kind": "false negative",
-        "score": 0.765625,
-        "tags": [
-          "family_typo",
-          "nickname"
-        ]
-      },
+      }
+    ],
+    "fn_examples": [
       {
         "a": {
           "record_id": 21080,
@@ -991,7 +670,7 @@
           "postal": "22952"
         },
         "kind": "false negative",
-        "score": 0.6190476190476191,
+        "score": 0.574468085106383,
         "tags": [
           "initial_given",
           "nickname",
@@ -1001,33 +680,379 @@
       },
       {
         "a": {
-          "record_id": 33536,
-          "given": "sarah",
-          "family": "mitchell",
+          "record_id": 45894,
+          "given": "jonny",
+          "family": "jordn",
           "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
+          "dob": "2019-10-31",
+          "sex": "M",
+          "phone": "3835598606",
+          "street": "3506 rebecca summit",
+          "city": "south davidport",
+          "postal": "56567"
         },
         "b": {
-          "record_id": 76695,
-          "given": "sally",
-          "family": "mitchell",
+          "record_id": 70994,
+          "given": "jonathan",
+          "family": "jordan",
           "middle": null,
-          "dob": "1971-06-27",
-          "sex": "F",
-          "phone": "4075170077",
-          "street": "9663 anthony parks",
-          "city": "williamsland",
-          "postal": "58726"
+          "dob": "2019-10-31",
+          "sex": "M",
+          "phone": null,
+          "street": "7668 monica lodge",
+          "city": "north paul",
+          "postal": "98041"
         },
         "kind": "false negative",
-        "score": 0.5277777777777778,
+        "score": 0.4,
         "tags": [
+          "family_typo",
+          "member_typo",
+          "nickname",
+          "old_address",
+          "phone_missing",
+          "phone_typo"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 55768,
+          "given": "mich",
+          "family": "sanchez",
+          "middle": null,
+          "dob": "1999-10-05",
+          "sex": "F",
+          "phone": "3217507129",
+          "street": "1466 rivera expressway",
+          "city": "gregorybury",
+          "postal": "05750"
+        },
+        "b": {
+          "record_id": 73563,
+          "given": "shelly",
+          "family": "sanchez",
+          "middle": null,
+          "dob": "1999-10-05",
+          "sex": "F",
+          "phone": "3217507129",
+          "street": "1466 rivera expressway",
+          "city": "gregorybury",
+          "postal": "05750"
+        },
+        "kind": "false negative",
+        "score": 0.38095238095238093,
+        "tags": [
+          "member_missing",
           "nickname"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 10227,
+          "given": "aji",
+          "family": "dar",
+          "middle": null,
+          "dob": "2005-07-14",
+          "sex": "M",
+          "phone": null,
+          "street": "142 tellla",
+          "city": "proddatur",
+          "postal": "031545"
+        },
+        "b": {
+          "record_id": 61740,
+          "given": "jai",
+          "family": "dar",
+          "middle": null,
+          "dob": "2005-07-14",
+          "sex": "M",
+          "phone": "6618456941",
+          "street": "142 tella",
+          "city": "proddatur",
+          "postal": "031545"
+        },
+        "kind": "false negative",
+        "score": 0.26666666666666666,
+        "tags": [
+          "addr_typo",
+          "given_typo",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 73563,
+          "given": "shelly",
+          "family": "sanchez",
+          "middle": null,
+          "dob": "1999-10-05",
+          "sex": "F",
+          "phone": "3217507129",
+          "street": "1466 rivera expressway",
+          "city": "gregorybury",
+          "postal": "05750"
+        },
+        "b": {
+          "record_id": 85405,
+          "given": "mich",
+          "family": "sanchez",
+          "middle": null,
+          "dob": "1999-10-05",
+          "sex": "F",
+          "phone": null,
+          "street": "1466 rivrra expressway",
+          "city": "gregorybury",
+          "postal": "05750"
+        },
+        "kind": "false negative",
+        "score": 0.25,
+        "tags": [
+          "addr_typo",
+          "nickname",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 99643,
+          "given": "baghyawati",
+          "family": "khatri",
+          "middle": null,
+          "dob": "1981-04-10",
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": "725982"
+        },
+        "b": {
+          "record_id": 105952,
+          "given": "bagh",
+          "family": "atval",
+          "middle": null,
+          "dob": "1981-04-10",
+          "sex": "F",
+          "phone": "7993271550",
+          "street": null,
+          "city": null,
+          "postal": "443356"
+        },
+        "kind": "false negative",
+        "score": 0.25,
+        "tags": [
+          "family_phonetic",
+          "maiden_name",
+          "old_address",
+          "phone_missing",
+          "short_form"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 57578,
+          "given": "sally",
+          "family": "murphy",
+          "middle": "P",
+          "dob": "1991-07-11",
+          "sex": "F",
+          "phone": "9358067094",
+          "street": "7425 daniel ter",
+          "city": "north laurenfurt",
+          "postal": "63404"
+        },
+        "b": {
+          "record_id": 119453,
+          "given": "sarah",
+          "family": "murphy",
+          "middle": null,
+          "dob": "1991-11-07",
+          "sex": "F",
+          "phone": "9358067094",
+          "street": null,
+          "city": null,
+          "postal": "63404"
+        },
+        "kind": "false negative",
+        "score": 0.04,
+        "tags": [
+          "dob_swap_dm",
+          "nickname"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 1438,
+          "given": "mich",
+          "family": "obrien",
+          "middle": null,
+          "dob": "1968-07-20",
+          "sex": "F",
+          "phone": "3108280544",
+          "street": "4466 cole port",
+          "city": "lake michellemouth",
+          "postal": "22952"
+        },
+        "b": {
+          "record_id": 26512,
+          "given": "shelly",
+          "family": "obrien",
+          "middle": null,
+          "dob": "1968-07-20",
+          "sex": "F",
+          "phone": null,
+          "street": "4466 cole port",
+          "city": "lake michellemouth",
+          "postal": "22952"
+        },
+        "kind": "false negative",
+        "score": 0.017543859649122806,
+        "tags": [
+          "nickname",
+          "old_address",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 11808,
+          "given": "pavani",
+          "family": "dewan",
+          "middle": "A",
+          "dob": "1999-01-17",
+          "sex": "F",
+          "phone": null,
+          "street": "h no 35 71 thaker marg",
+          "city": "khora",
+          "postal": "443849"
+        },
+        "b": {
+          "record_id": 12234,
+          "given": "pavani",
+          "family": "devan",
+          "middle": null,
+          "dob": "2009-01-17",
+          "sex": "F",
+          "phone": null,
+          "street": "240 22 devi",
+          "city": "chandrapur",
+          "postal": "889233"
+        },
+        "kind": "false negative",
+        "score": null,
+        "tags": [
+          "dob_year",
+          "family_phonetic",
+          "member_missing",
+          "old_address"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 13190,
+          "given": "harinakshi",
+          "family": "dixit",
+          "middle": null,
+          "dob": "1988-04-06",
+          "sex": "F",
+          "phone": "8042364866",
+          "street": "229 30 solanki st",
+          "city": "chandrapur",
+          "postal": "889308"
+        },
+        "b": {
+          "record_id": 75201,
+          "given": "h",
+          "family": "dixit",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": null,
+          "street": "229 30 solanki stfeet",
+          "city": "chandrapur",
+          "postal": "889308"
+        },
+        "kind": "false negative",
+        "score": null,
+        "tags": [
+          "addr_typo",
+          "dob_missing",
+          "initial_given",
+          "maiden_name",
+          "phone_missing",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 75201,
+          "given": "h",
+          "family": "dixit",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": null,
+          "street": "229 30 solanki stfeet",
+          "city": "chandrapur",
+          "postal": "889308"
+        },
+        "b": {
+          "record_id": 88849,
+          "given": "harinakshi",
+          "family": "vala",
+          "middle": null,
+          "dob": "1988-04-06",
+          "sex": "F",
+          "phone": "8042364866",
+          "street": "229 30 solanki st",
+          "city": "chandrapur",
+          "postal": "889308"
+        },
+        "kind": "false negative",
+        "score": null,
+        "tags": [
+          "addr_typo",
+          "dob_missing",
+          "initial_given",
+          "maiden_name",
+          "phone_missing",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 43251,
+          "given": "adwaith",
+          "family": "lad",
+          "middle": null,
+          "dob": "1957-09-23",
+          "sex": "M",
+          "phone": "6369084498",
+          "street": "h no 157 77 biswas zila",
+          "city": "aurangabad",
+          "postal": "081087"
+        },
+        "b": {
+          "record_id": 56031,
+          "given": "a",
+          "family": "lad",
+          "middle": null,
+          "dob": "1975-09-23",
+          "sex": "M",
+          "phone": null,
+          "street": "53 17 sastry",
+          "city": "pali",
+          "postal": "564465"
+        },
+        "kind": "false negative",
+        "score": null,
+        "tags": [
+          "addr_typo",
+          "dob_year",
+          "given_phonetic",
+          "initial_given",
+          "member_missing",
+          "old_address",
+          "phone_missing"
         ]
       }
     ]
@@ -1051,48 +1076,48 @@
     },
     "E1_rules": {
       "precision": [
-        0.9542214041341524,
-        0.9764473432765675
+        0.9541319072331679,
+        0.9767197672253322
       ],
       "recall": [
-        0.9442496636148837,
-        0.9564940394759939
+        0.9446367275537657,
+        0.9573062674673316
       ],
       "f1": [
-        0.9527166774799629,
-        0.9636280202238591
+        0.952447808632786,
+        0.9646524187707247
       ],
-      "blocks": 4503,
+      "blocks": 4502,
       "n_boot": 400
     },
     "E2_model_components_only": {
       "precision": [
-        0.9790872416061145,
-        0.9932028169278858
+        0.9771715132843132,
+        0.9940947752710899
       ],
       "recall": [
-        0.994201732834212,
-        0.9975955591589079
+        0.9975803945277811,
+        0.9993446802322095
       ],
       "f1": [
-        0.9873105830953813,
-        0.9947517169244983
+        0.9876819107068022,
+        0.9964666280839617
       ],
-      "blocks": 4538,
+      "blocks": 4539,
       "n_boot": 400
     },
     "E2_model_consistent_clusters": {
       "precision": [
-        0.9974393942774873,
-        0.9996778221050868
+        0.9965612979505708,
+        0.9996062326045128
       ],
       "recall": [
-        0.9920469273989407,
-        0.9964506195219027
+        0.9974888730813162,
+        0.9992817709753631
       ],
       "f1": [
-        0.9951754047954556,
-        0.9977583904591536
+        0.9973559754523728,
+        0.9992045143944213
       ],
       "blocks": 4555,
       "n_boot": 400
@@ -1102,459 +1127,419 @@
     "threshold_sweep": [
       {
         "t": 0.1,
-        "precision": 0.98912,
-        "recall": 0.99611,
-        "f1": 0.9926
+        "precision": 0.99036,
+        "recall": 0.99896,
+        "f1": 0.99464
       },
       {
         "t": 0.12,
-        "precision": 0.98931,
-        "recall": 0.99611,
-        "f1": 0.9927
+        "precision": 0.99061,
+        "recall": 0.99896,
+        "f1": 0.99477
       },
       {
         "t": 0.14,
-        "precision": 0.98969,
-        "recall": 0.99611,
-        "f1": 0.99289
+        "precision": 0.99176,
+        "recall": 0.99896,
+        "f1": 0.99535
       },
       {
         "t": 0.16,
-        "precision": 0.99167,
-        "recall": 0.99611,
-        "f1": 0.99389
+        "precision": 0.99361,
+        "recall": 0.99896,
+        "f1": 0.99628
       },
       {
         "t": 0.18,
-        "precision": 0.99186,
-        "recall": 0.99604,
-        "f1": 0.99395
+        "precision": 0.99361,
+        "recall": 0.99896,
+        "f1": 0.99628
       },
       {
         "t": 0.2,
-        "precision": 0.99206,
-        "recall": 0.99604,
-        "f1": 0.99405
+        "precision": 0.99483,
+        "recall": 0.99896,
+        "f1": 0.99689
       },
       {
         "t": 0.22,
-        "precision": 0.99206,
-        "recall": 0.99604,
-        "f1": 0.99405
+        "precision": 0.99483,
+        "recall": 0.99896,
+        "f1": 0.99689
       },
       {
         "t": 0.24,
-        "precision": 0.99231,
-        "recall": 0.99604,
-        "f1": 0.99417
+        "precision": 0.99509,
+        "recall": 0.99896,
+        "f1": 0.99702
       },
       {
         "t": 0.26,
-        "precision": 0.99283,
-        "recall": 0.99604,
-        "f1": 0.99443
+        "precision": 0.99541,
+        "recall": 0.99883,
+        "f1": 0.99712
       },
       {
         "t": 0.28,
-        "precision": 0.99295,
-        "recall": 0.99598,
-        "f1": 0.99446
+        "precision": 0.99599,
+        "recall": 0.99877,
+        "f1": 0.99738
       },
       {
         "t": 0.3,
-        "precision": 0.99366,
-        "recall": 0.99585,
-        "f1": 0.99475
+        "precision": 0.99612,
+        "recall": 0.99864,
+        "f1": 0.99738
       },
       {
         "t": 0.32,
-        "precision": 0.99546,
-        "recall": 0.99553,
-        "f1": 0.99549
+        "precision": 0.99689,
+        "recall": 0.99851,
+        "f1": 0.9977
       },
       {
         "t": 0.34,
-        "precision": 0.99604,
-        "recall": 0.99546,
-        "f1": 0.99575
+        "precision": 0.99689,
+        "recall": 0.99851,
+        "f1": 0.9977
       },
       {
         "t": 0.36,
-        "precision": 0.99604,
-        "recall": 0.99546,
-        "f1": 0.99575
+        "precision": 0.99689,
+        "recall": 0.99851,
+        "f1": 0.9977
       },
       {
         "t": 0.38,
-        "precision": 0.99604,
-        "recall": 0.99546,
-        "f1": 0.99575
+        "precision": 0.99689,
+        "recall": 0.99851,
+        "f1": 0.9977
       },
       {
         "t": 0.4,
-        "precision": 0.99617,
-        "recall": 0.99546,
-        "f1": 0.99582
+        "precision": 0.99689,
+        "recall": 0.99851,
+        "f1": 0.9977
       },
       {
         "t": 0.42,
-        "precision": 0.99649,
-        "recall": 0.99546,
-        "f1": 0.99598
+        "precision": 0.99838,
+        "recall": 0.99844,
+        "f1": 0.99841
       },
       {
         "t": 0.44,
-        "precision": 0.99766,
-        "recall": 0.99514,
-        "f1": 0.9964
+        "precision": 0.99838,
+        "recall": 0.9978,
+        "f1": 0.99809
       },
       {
         "t": 0.46,
-        "precision": 0.99766,
-        "recall": 0.99514,
-        "f1": 0.9964
+        "precision": 0.99838,
+        "recall": 0.99728,
+        "f1": 0.99783
       },
       {
         "t": 0.48,
-        "precision": 0.99766,
-        "recall": 0.99462,
-        "f1": 0.99614
+        "precision": 0.99838,
+        "recall": 0.99728,
+        "f1": 0.99783
       },
       {
         "t": 0.5,
-        "precision": 0.99883,
-        "recall": 0.99429,
-        "f1": 0.99656
+        "precision": 0.99838,
+        "recall": 0.99728,
+        "f1": 0.99783
       },
       {
         "t": 0.52,
-        "precision": 0.99883,
-        "recall": 0.99403,
-        "f1": 0.99642
+        "precision": 0.99838,
+        "recall": 0.99689,
+        "f1": 0.99763
       },
       {
         "t": 0.54,
-        "precision": 0.99909,
-        "recall": 0.99365,
-        "f1": 0.99636
+        "precision": 0.99902,
+        "recall": 0.99624,
+        "f1": 0.99763
       },
       {
         "t": 0.56,
-        "precision": 0.99909,
-        "recall": 0.993,
-        "f1": 0.99603
+        "precision": 0.99902,
+        "recall": 0.99604,
+        "f1": 0.99753
       },
       {
         "t": 0.58,
-        "precision": 0.99909,
-        "recall": 0.99267,
-        "f1": 0.99587
+        "precision": 0.99902,
+        "recall": 0.99591,
+        "f1": 0.99747
       },
       {
         "t": 0.6,
-        "precision": 0.99909,
-        "recall": 0.99254,
-        "f1": 0.9958
+        "precision": 0.99902,
+        "recall": 0.99566,
+        "f1": 0.99734
       },
       {
         "t": 0.62,
-        "precision": 0.99909,
-        "recall": 0.99196,
-        "f1": 0.99551
+        "precision": 0.99902,
+        "recall": 0.99566,
+        "f1": 0.99734
       },
       {
         "t": 0.64,
-        "precision": 0.99909,
-        "recall": 0.99183,
-        "f1": 0.99544
+        "precision": 0.99902,
+        "recall": 0.99507,
+        "f1": 0.99704
       },
       {
         "t": 0.66,
-        "precision": 0.99909,
-        "recall": 0.99163,
-        "f1": 0.99535
+        "precision": 0.99915,
+        "recall": 0.99488,
+        "f1": 0.99701
       },
       {
         "t": 0.68,
-        "precision": 0.99909,
-        "recall": 0.99163,
-        "f1": 0.99535
+        "precision": 0.99954,
+        "recall": 0.99475,
+        "f1": 0.99714
       },
       {
         "t": 0.7,
-        "precision": 0.99909,
-        "recall": 0.99163,
-        "f1": 0.99535
+        "precision": 0.9998,
+        "recall": 0.99475,
+        "f1": 0.99727
       },
       {
         "t": 0.72,
-        "precision": 0.99909,
-        "recall": 0.99144,
-        "f1": 0.99525
+        "precision": 0.9998,
+        "recall": 0.99455,
+        "f1": 0.99717
       },
       {
         "t": 0.74,
-        "precision": 0.99909,
-        "recall": 0.99144,
-        "f1": 0.99525
+        "precision": 0.9998,
+        "recall": 0.99455,
+        "f1": 0.99717
       },
       {
         "t": 0.76,
-        "precision": 0.99948,
-        "recall": 0.99118,
-        "f1": 0.99531
+        "precision": 0.9998,
+        "recall": 0.99416,
+        "f1": 0.99698
       },
       {
         "t": 0.78,
-        "precision": 0.99948,
-        "recall": 0.9906,
-        "f1": 0.99502
+        "precision": 0.9998,
+        "recall": 0.99339,
+        "f1": 0.99658
       },
       {
         "t": 0.8,
-        "precision": 0.99948,
-        "recall": 0.9904,
-        "f1": 0.99492
+        "precision": 0.9998,
+        "recall": 0.993,
+        "f1": 0.99639
       },
       {
         "t": 0.82,
-        "precision": 0.99948,
-        "recall": 0.9904,
-        "f1": 0.99492
+        "precision": 0.9998,
+        "recall": 0.993,
+        "f1": 0.99639
       },
       {
         "t": 0.84,
-        "precision": 0.99948,
-        "recall": 0.98988,
-        "f1": 0.99466
+        "precision": 0.9998,
+        "recall": 0.99248,
+        "f1": 0.99613
       },
       {
         "t": 0.86,
-        "precision": 0.99948,
-        "recall": 0.98962,
-        "f1": 0.99453
+        "precision": 0.9998,
+        "recall": 0.99228,
+        "f1": 0.99603
       },
       {
         "t": 0.88,
-        "precision": 0.99948,
-        "recall": 0.98962,
-        "f1": 0.99453
+        "precision": 0.9998,
+        "recall": 0.99157,
+        "f1": 0.99567
       },
       {
         "t": 0.9,
-        "precision": 0.99947,
-        "recall": 0.98748,
-        "f1": 0.99344
+        "precision": 0.9998,
+        "recall": 0.98982,
+        "f1": 0.99479
       },
       {
         "t": 0.92,
-        "precision": 0.99967,
-        "recall": 0.98405,
-        "f1": 0.9918
+        "precision": 0.9998,
+        "recall": 0.98567,
+        "f1": 0.99269
       },
       {
         "t": 0.94,
-        "precision": 0.99967,
-        "recall": 0.97685,
-        "f1": 0.98813
+        "precision": 1.0,
+        "recall": 0.98106,
+        "f1": 0.99044
       },
       {
         "t": 0.96,
-        "precision": 0.99967,
-        "recall": 0.9679,
-        "f1": 0.98353
+        "precision": 1.0,
+        "recall": 0.97335,
+        "f1": 0.98649
       },
       {
         "t": 0.98,
-        "precision": 0.99973,
-        "recall": 0.95072,
-        "f1": 0.97461
+        "precision": 1.0,
+        "recall": 0.95247,
+        "f1": 0.97566
       }
     ],
     "pr_curve": [
       {
-        "precision": 0.62061,
+        "precision": 0.58299,
         "recall": 1.0
       },
       {
-        "precision": 0.99056,
-        "recall": 0.9998
+        "precision": 0.98904,
+        "recall": 0.99967
       },
       {
-        "precision": 0.99327,
-        "recall": 0.99915
+        "precision": 0.9891,
+        "recall": 0.99967
       },
       {
-        "precision": 0.99463,
-        "recall": 0.99888
+        "precision": 0.9914,
+        "recall": 0.99961
       },
       {
-        "precision": 0.9947,
-        "recall": 0.99888
+        "precision": 0.99179,
+        "recall": 0.99948
       },
       {
-        "precision": 0.99515,
-        "recall": 0.99869
+        "precision": 0.99345,
+        "recall": 0.99896
       },
       {
-        "precision": 0.99515,
-        "recall": 0.99862
+        "precision": 0.99352,
+        "recall": 0.99896
       },
       {
-        "precision": 0.99522,
-        "recall": 0.99862
+        "precision": 0.99442,
+        "recall": 0.9987
       },
       {
-        "precision": 0.99528,
-        "recall": 0.99862
+        "precision": 0.99616,
+        "recall": 0.99785
       },
       {
-        "precision": 0.99535,
-        "recall": 0.99862
+        "precision": 0.99616,
+        "recall": 0.99778
       },
       {
-        "precision": 0.99541,
-        "recall": 0.99862
+        "precision": 0.99681,
+        "recall": 0.99759
       },
       {
-        "precision": 0.99548,
-        "recall": 0.99862
+        "precision": 0.9972,
+        "recall": 0.99726
       },
       {
-        "precision": 0.99659,
-        "recall": 0.99809
+        "precision": 0.99791,
+        "recall": 0.99648
       },
       {
-        "precision": 0.99659,
-        "recall": 0.99803
+        "precision": 0.99817,
+        "recall": 0.99609
       },
       {
-        "precision": 0.99665,
-        "recall": 0.99803
+        "precision": 0.99837,
+        "recall": 0.9955
       },
       {
-        "precision": 0.99685,
-        "recall": 0.9979
+        "precision": 0.99837,
+        "recall": 0.99544
       },
       {
-        "precision": 0.99691,
-        "recall": 0.9979
+        "precision": 0.99837,
+        "recall": 0.99537
       },
       {
-        "precision": 0.9975,
-        "recall": 0.99684
+        "precision": 0.99869,
+        "recall": 0.99387
       },
       {
-        "precision": 0.99789,
-        "recall": 0.99632
+        "precision": 0.99875,
+        "recall": 0.99257
       },
       {
-        "precision": 0.99796,
-        "recall": 0.99632
+        "precision": 0.99901,
+        "recall": 0.98775
       },
       {
-        "precision": 0.99802,
-        "recall": 0.99632
+        "precision": 0.99914,
+        "recall": 0.98371
       },
       {
-        "precision": 0.99855,
-        "recall": 0.9952
+        "precision": 0.99927,
+        "recall": 0.97889
       },
       {
-        "precision": 0.99861,
-        "recall": 0.99514
-      },
-      {
-        "precision": 0.99861,
-        "recall": 0.99487
-      },
-      {
-        "precision": 0.99861,
-        "recall": 0.99474
-      },
-      {
-        "precision": 0.99861,
-        "recall": 0.99468
-      },
-      {
-        "precision": 0.99861,
-        "recall": 0.99461
-      },
-      {
-        "precision": 0.99887,
-        "recall": 0.98777
-      },
-      {
-        "precision": 0.99913,
-        "recall": 0.98304
-      },
-      {
-        "precision": 0.99913,
-        "recall": 0.98298
-      },
-      {
-        "precision": 0.99913,
-        "recall": 0.98199
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98173
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98166
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98159
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98153
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98146
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.9814
-      },
-      {
-        "precision": 0.9992,
-        "recall": 0.98133
+        "precision": 0.99927,
+        "recall": 0.97882
       },
       {
         "precision": 0.99933,
-        "recall": 0.97496
+        "recall": 0.96774
+      },
+      {
+        "precision": 0.99979,
+        "recall": 0.94344
+      },
+      {
+        "precision": 0.99979,
+        "recall": 0.94337
+      },
+      {
+        "precision": 0.99979,
+        "recall": 0.94331
       },
       {
         "precision": 0.99986,
-        "recall": 0.92171
+        "recall": 0.91451
       },
       {
-        "precision": 0.99993,
-        "recall": 0.90771
+        "precision": 0.99986,
+        "recall": 0.91444
       },
       {
-        "precision": 0.99993,
-        "recall": 0.90764
+        "precision": 0.99986,
+        "recall": 0.91438
       },
       {
-        "precision": 0.99993,
-        "recall": 0.90758
+        "precision": 0.99985,
+        "recall": 0.88909
       },
       {
-        "precision": 0.99993,
-        "recall": 0.90751
+        "precision": 0.99985,
+        "recall": 0.88903
       },
       {
-        "precision": 0.99993,
-        "recall": 0.90745
+        "precision": 0.99992,
+        "recall": 0.80809
       },
       {
-        "precision": 0.99991,
-        "recall": 0.77053
+        "precision": 0.99992,
+        "recall": 0.80803
+      },
+      {
+        "precision": 1.0,
+        "recall": 0.78633
+      },
+      {
+        "precision": 1.0,
+        "recall": 0.78626
       },
       {
         "precision": 1.0,
@@ -1563,82 +1548,75 @@
     ],
     "reliability": [
       {
-        "predicted": 0.0374,
-        "observed": 0.0394,
-        "pairs": 9671
+        "predicted": 0.0021,
+        "observed": 0.0034,
+        "pairs": 10965
       },
       {
-        "predicted": 0.9911,
-        "observed": 0.9913,
-        "pairs": 1036
+        "predicted": 0.9651,
+        "observed": 0.9726,
+        "pairs": 1713
       },
       {
-        "predicted": 0.9983,
-        "observed": 1.0,
-        "pairs": 2083
+        "predicted": 0.9977,
+        "observed": 0.9987,
+        "pairs": 1579
       },
       {
         "predicted": 1.0,
-        "observed": 0.9999,
-        "pairs": 11723
+        "observed": 1.0,
+        "pairs": 12066
       }
     ],
     "review_workload": {
       "band": [
-        0.174,
+        0.122,
         0.9
       ],
-      "pairs_in_band": 234,
+      "pairs_in_band": 179,
       "records": 11982,
       "curve": [
         {
           "reviews": 0,
           "share_of_candidate_pairs": 0.0,
-          "precision": 0.99883,
-          "recall": 0.99429,
-          "f1": 0.99656
+          "precision": 0.99838,
+          "recall": 0.99844,
+          "f1": 0.99841
         },
         {
           "reviews": 10,
-          "share_of_candidate_pairs": 0.00041,
-          "precision": 0.99922,
-          "recall": 0.99429,
-          "f1": 0.99675
+          "share_of_candidate_pairs": 0.00038,
+          "precision": 0.99929,
+          "recall": 0.99857,
+          "f1": 0.99893
         },
         {
           "reviews": 25,
-          "share_of_candidate_pairs": 0.00102,
-          "precision": 0.99922,
-          "recall": 0.99494,
-          "f1": 0.99708
+          "share_of_candidate_pairs": 0.00095,
+          "precision": 0.99968,
+          "recall": 0.99857,
+          "f1": 0.99912
         },
         {
           "reviews": 50,
-          "share_of_candidate_pairs": 0.00204,
-          "precision": 0.99922,
-          "recall": 0.99527,
-          "f1": 0.99724
+          "share_of_candidate_pairs": 0.0019,
+          "precision": 0.99968,
+          "recall": 0.99877,
+          "f1": 0.99922
         },
         {
           "reviews": 100,
-          "share_of_candidate_pairs": 0.00408,
-          "precision": 0.99948,
-          "recall": 0.9954,
-          "f1": 0.99743
+          "share_of_candidate_pairs": 0.0038,
+          "precision": 0.99968,
+          "recall": 0.99883,
+          "f1": 0.99925
         },
         {
-          "reviews": 200,
-          "share_of_candidate_pairs": 0.00816,
-          "precision": 0.99967,
-          "recall": 0.9954,
-          "f1": 0.99753
-        },
-        {
-          "reviews": 234,
-          "share_of_candidate_pairs": 0.00955,
-          "precision": 0.99967,
-          "recall": 0.9954,
-          "f1": 0.99753
+          "reviews": 179,
+          "share_of_candidate_pairs": 0.0068,
+          "precision": 0.99987,
+          "recall": 0.99896,
+          "f1": 0.99942
         }
       ]
     }

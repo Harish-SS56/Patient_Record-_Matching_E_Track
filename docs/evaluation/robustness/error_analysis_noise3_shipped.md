@@ -1,69 +1,73 @@
 # Evaluation and error analysis: dev partition
 
-Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 12,129 records, 22,224 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
+Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 12,129 records, 24,299 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
 
 ## Headline
 
 | method | precision | recall | F1 |
 |---|---|---|---|
 | E0 exact match on given name + family name + date of birth | 0.9992 | 0.2388 | **0.3855** |
-| E1 hand-weighted similarity rules | 0.9428 | 0.8358 | **0.8861** |
-| Model, connected components | 0.9784 | 0.9753 | **0.9769** |
-| Model + consistent clustering (shipped) | 0.9970 | 0.9707 | **0.9837** |
+| E1 hand-weighted similarity rules | 0.9430 | 0.8380 | **0.8874** |
+| Model, connected components | 0.9762 | 0.9834 | **0.9798** |
+| Model + consistent clustering (shipped) | 0.9969 | 0.9783 | **0.9875** |
 
 95% bootstrap intervals for F1 (resampling blocks of records that share a predicted cluster or a true entity, so the dependence inside a cluster is respected):
 
 * E0: 0.3855 [0.3713, 0.3999]
-* E1: 0.8861 [0.8765, 0.8951]
-* model, components: 0.9769 [0.9713, 0.9820]
-* model + consistent clustering: 0.9837 [0.9808, 0.9867]
+* E1: 0.8874 [0.8777, 0.8965]
+* model, components: 0.9798 [0.9742, 0.9852]
+* model + consistent clustering: 0.9875 [0.9850, 0.9902]
 
 ## What human review buys
 
-415 candidate pairs fall inside the review band [0.306, 0.9]. With a correct reviewer who resolves the most uncertain pairs first, pairwise F1 becomes:
+458 candidate pairs fall inside the review band [0.306, 0.9]. With a correct reviewer who resolves the most uncertain pairs first, pairwise F1 becomes:
 
 | reviews | share of candidate pairs | precision | recall | F1 |
 |---|---|---|---|---|
-| 0 | 0.00% | 0.9970 | 0.9707 | 0.9837 |
-| 10 | 0.04% | 0.9970 | 0.9707 | 0.9837 |
-| 25 | 0.11% | 0.9979 | 0.9709 | 0.9842 |
-| 50 | 0.22% | 0.9979 | 0.9715 | 0.9845 |
-| 100 | 0.45% | 0.9987 | 0.9728 | 0.9856 |
-| 200 | 0.90% | 0.9988 | 0.9732 | 0.9858 |
-| 400 | 1.80% | 0.9991 | 0.9740 | 0.9864 |
-| 415 | 1.87% | 0.9991 | 0.9740 | 0.9864 |
+| 0 | 0.00% | 0.9969 | 0.9783 | 0.9875 |
+| 10 | 0.04% | 0.9975 | 0.9784 | 0.9879 |
+| 25 | 0.10% | 0.9977 | 0.9786 | 0.9880 |
+| 50 | 0.21% | 0.9983 | 0.9794 | 0.9888 |
+| 100 | 0.41% | 0.9987 | 0.9805 | 0.9895 |
+| 200 | 0.82% | 0.9987 | 0.9808 | 0.9896 |
+| 400 | 1.65% | 0.9990 | 0.9815 | 0.9901 |
+| 458 | 1.88% | 0.9993 | 0.9821 | 0.9906 |
 
 ## Blocking
 
-Recall of the candidate set: **0.9321** (15,445 true pairs, 22,224 candidates, reduction ratio 0.99970).
+Recall of the candidate set: **0.9577** (15,445 true pairs, 24,299 candidates, reduction ratio 0.99967).
 
 | pass | pairs | recall alone | precision alone | found only by this pass |
 |---|---|---|---|---|
-| B1 | 13,202 | 0.6254 | 0.7316 | 182 |
-| B2 | 7,087 | 0.4574 | 0.9968 | 3 |
-| B3 | 8,635 | 0.3857 | 0.6899 | 594 |
-| B4 | 3,918 | 0.2010 | 0.7925 | 180 |
-| B5 | 690 | 0.0188 | 0.4203 | 290 |
-| B6 | 8,546 | 0.5351 | 0.9671 | 732 |
-| B7 | 10,552 | 0.6460 | 0.9456 | 260 |
-| B8 | 943 | 0.0596 | 0.9767 | 442 |
+| B1 | 13,202 | 0.6254 | 0.7316 | 124 |
+| B2 | 7,115 | 0.4592 | 0.9968 | 3 |
+| B3 | 8,635 | 0.3857 | 0.6899 | 267 |
+| B4 | 3,918 | 0.2010 | 0.7925 | 60 |
+| B5 | 360 | 0.0054 | 0.2333 | 84 |
+| B6 | 8,570 | 0.5367 | 0.9672 | 356 |
+| B7 | 10,552 | 0.6460 | 0.9456 | 126 |
+| B8 | 936 | 0.0592 | 0.9765 | 87 |
+| B9 | 0 | 0.0000 | 0.0000 | 0 |
+| B10 | 10,997 | 0.6905 | 0.9698 | 163 |
+| B11 | 10,477 | 0.5310 | 0.7829 | 332 |
 
 ## What the model gets wrong
 
-45 false-positive pairs and 453 false-negative pairs, out of 15,445 true pairs.
+47 false-positive pairs and 335 false-negative pairs, out of 15,445 true pairs.
 
 ### False positives: who gets merged by mistake
 
 * **twin**: 27
-* **family**: 10
+* **family**: 11
 * **different household**: 4
 * **twin + same name**: 4
+* **jr_sr**: 1
 
 ### False negatives: why a true pair was missed
 
-* **not proposed by blocking**: 355
+* **not proposed by blocking**: 233
 * **scored below threshold**: 67
-* **scored above threshold but split by clustering**: 31
+* **scored above threshold but split by clustering**: 35
 
 ### Which kinds of noise sit behind the misses
 
@@ -71,33 +75,33 @@ Recall of the candidate set: **0.9321** (15,445 true pairs, 22,224 candidates, r
 
 | noise tag | missed pairs | share of all misses | miss rate when present |
 |---|---|---|---|
-| phone_missing | 357 | 79% | 4.63% |
-| family_typo | 227 | 50% | 6.05% |
-| initial_given | 204 | 45% | 6.40% |
-| addr_missing | 204 | 45% | 4.79% |
-| member_missing | 191 | 42% | 5.02% |
-| dob_missing | 167 | 37% | 10.40% |
-| dob_year | 118 | 26% | 12.84% |
-| given_typo | 115 | 25% | 4.22% |
-| old_address | 106 | 23% | 3.45% |
-| nickname | 106 | 23% | 3.81% |
-| swapped_names | 105 | 23% | 5.58% |
-| placeholder | 104 | 23% | 7.82% |
+| phone_missing | 262 | 78% | 3.40% |
+| addr_missing | 170 | 51% | 3.99% |
+| family_typo | 166 | 50% | 4.42% |
+| initial_given | 164 | 49% | 5.15% |
+| member_missing | 141 | 42% | 3.71% |
+| dob_missing | 130 | 39% | 8.09% |
+| old_address | 103 | 31% | 3.35% |
+| nickname | 94 | 28% | 3.38% |
+| placeholder | 92 | 27% | 6.92% |
+| dob_year | 83 | 25% | 9.03% |
+| addr_typo | 72 | 21% | 2.67% |
+| family_phonetic | 62 | 19% | 5.05% |
 
 ### By source pair
 
 | source pair | missed pairs | wrongly merged pairs |
 |---|---|---|
-| PHARM / PHARM | 94 | 8 |
-| CLINIC / CLINIC | 89 | 0 |
-| HOSP / PHARM | 45 | 15 |
-| CLINIC / PHARM | 46 | 10 |
-| HOSP / HOSP | 46 | 4 |
-| CLINIC / HOSP | 38 | 6 |
-| CLAIMS / CLINIC | 26 | 0 |
-| CLAIMS / CLAIMS | 24 | 1 |
-| CLAIMS / PHARM | 23 | 1 |
-| CLAIMS / HOSP | 22 | 0 |
+| PHARM / PHARM | 74 | 9 |
+| HOSP / PHARM | 39 | 15 |
+| CLINIC / PHARM | 40 | 11 |
+| CLINIC / CLINIC | 46 | 0 |
+| CLINIC / HOSP | 33 | 6 |
+| HOSP / HOSP | 32 | 4 |
+| CLAIMS / PHARM | 21 | 1 |
+| CLAIMS / HOSP | 19 | 0 |
+| CLAIMS / CLINIC | 17 | 0 |
+| CLAIMS / CLAIMS | 14 | 1 |
 
 ### Most confident false positives
 

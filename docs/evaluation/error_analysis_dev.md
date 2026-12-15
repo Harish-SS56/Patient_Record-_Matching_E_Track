@@ -1,65 +1,68 @@
 # Evaluation and error analysis: dev partition
 
-Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 20,220 records, 48,349 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
+Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 20,220 records, 51,349 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
 
 ## Headline
 
 | method | precision | recall | F1 |
 |---|---|---|---|
 | E0 exact match on given name + family name + date of birth | 0.9999 | 0.5783 | **0.7328** |
-| E1 hand-weighted similarity rules | 0.9749 | 0.9527 | **0.9637** |
-| Model, connected components | 0.9931 | 0.9979 | **0.9955** |
-| Model + consistent clustering (shipped) | 0.9990 | 0.9974 | **0.9982** |
+| E1 hand-weighted similarity rules | 0.9749 | 0.9528 | **0.9637** |
+| Model, connected components | 0.9909 | 0.9988 | **0.9948** |
+| Model + consistent clustering (shipped) | 0.9989 | 0.9983 | **0.9986** |
 
 95% bootstrap intervals for F1 (resampling blocks of records that share a predicted cluster or a true entity, so the dependence inside a cluster is respected):
 
 * E0: 0.7328 [0.7233, 0.7417]
 * E1: 0.9637 [0.9592, 0.9677]
-* model, components: 0.9955 [0.9938, 0.9972]
-* model + consistent clustering: 0.9982 [0.9975, 0.9989]
+* model, components: 0.9948 [0.9927, 0.9969]
+* model + consistent clustering: 0.9986 [0.9979, 0.9992]
 
 ## What human review buys
 
-163 candidate pairs fall inside the review band [0.306, 0.9]. With a correct reviewer who resolves the most uncertain pairs first, pairwise F1 becomes:
+213 candidate pairs fall inside the review band [0.306, 0.9]. With a correct reviewer who resolves the most uncertain pairs first, pairwise F1 becomes:
 
 | reviews | share of candidate pairs | precision | recall | F1 |
 |---|---|---|---|---|
-| 0 | 0.00% | 0.9990 | 0.9974 | 0.9982 |
-| 10 | 0.02% | 0.9992 | 0.9976 | 0.9984 |
-| 25 | 0.05% | 0.9994 | 0.9977 | 0.9986 |
-| 50 | 0.10% | 0.9994 | 0.9979 | 0.9987 |
-| 100 | 0.21% | 0.9994 | 0.9981 | 0.9987 |
-| 163 | 0.34% | 0.9998 | 0.9981 | 0.9989 |
+| 0 | 0.00% | 0.9989 | 0.9983 | 0.9986 |
+| 10 | 0.02% | 0.9991 | 0.9983 | 0.9987 |
+| 25 | 0.05% | 0.9991 | 0.9983 | 0.9987 |
+| 50 | 0.10% | 0.9991 | 0.9986 | 0.9989 |
+| 100 | 0.19% | 0.9994 | 0.9988 | 0.9991 |
+| 200 | 0.39% | 0.9998 | 0.9990 | 0.9994 |
+| 213 | 0.41% | 0.9998 | 0.9990 | 0.9994 |
 
 ## Blocking
 
-Recall of the candidate set: **0.9939** (25,707 true pairs, 48,349 candidates, reduction ratio 0.99976).
+Recall of the candidate set: **0.9976** (25,707 true pairs, 51,349 candidates, reduction ratio 0.99975).
 
 | pass | pairs | recall alone | precision alone | found only by this pass |
 |---|---|---|---|---|
-| B1 | 32,966 | 0.8510 | 0.6636 | 32 |
+| B1 | 32,966 | 0.8510 | 0.6636 | 21 |
 | B2 | 19,474 | 0.7536 | 0.9948 | 1 |
-| B3 | 25,433 | 0.7101 | 0.7178 | 341 |
-| B4 | 11,119 | 0.3070 | 0.7099 | 56 |
-| B5 | 273 | 0.0025 | 0.2344 | 64 |
-| B6 | 21,017 | 0.7967 | 0.9745 | 322 |
-| B7 | 23,845 | 0.8614 | 0.9287 | 57 |
-| B8 | 849 | 0.0317 | 0.9611 | 221 |
+| B3 | 25,433 | 0.7101 | 0.7178 | 97 |
+| B4 | 11,119 | 0.3070 | 0.7099 | 11 |
+| B5 | 166 | 0.0005 | 0.0783 | 13 |
+| B6 | 21,017 | 0.7967 | 0.9745 | 135 |
+| B7 | 23,845 | 0.8614 | 0.9287 | 29 |
+| B8 | 849 | 0.0317 | 0.9611 | 5 |
 | B9 | 0 | 0.0000 | 0.0000 | 0 |
+| B10 | 23,631 | 0.8908 | 0.9691 | 23 |
+| B11 | 21,635 | 0.6771 | 0.8046 | 76 |
 
 ## What the model gets wrong
 
-26 false-positive pairs and 66 false-negative pairs, out of 25,707 true pairs.
+28 false-positive pairs and 43 false-negative pairs, out of 25,707 true pairs.
 
 ### False positives: who gets merged by mistake
 
 * **twin**: 22
-* **jr_sr + same name**: 4
+* **jr_sr + same name**: 6
 
 ### False negatives: why a true pair was missed
 
-* **not proposed by blocking**: 40
 * **scored below threshold**: 21
+* **not proposed by blocking**: 17
 * **scored above threshold but split by clustering**: 5
 
 ### Which kinds of noise sit behind the misses
@@ -68,31 +71,32 @@ Recall of the candidate set: **0.9939** (25,707 true pairs, 48,349 candidates, r
 
 | noise tag | missed pairs | share of all misses | miss rate when present |
 |---|---|---|---|
-| initial_given | 30 | 45% | 1.48% |
-| phone_missing | 24 | 36% | 0.48% |
-| dob_missing | 20 | 30% | 2.32% |
-| dob_year | 19 | 29% | 3.27% |
-| family_typo | 19 | 29% | 0.87% |
-| addr_missing | 18 | 27% | 0.72% |
-| given_typo | 16 | 24% | 0.84% |
-| phone_typo | 15 | 23% | 1.43% |
-| swapped_names | 15 | 23% | 1.27% |
-| old_address | 14 | 21% | 0.30% |
-| addr_typo | 13 | 20% | 0.67% |
-| placeholder | 12 | 18% | 1.53% |
+| phone_missing | 16 | 37% | 0.32% |
+| addr_missing | 16 | 37% | 0.64% |
+| family_typo | 15 | 35% | 0.69% |
+| initial_given | 15 | 35% | 0.74% |
+| dob_missing | 15 | 35% | 1.74% |
+| swapped_names | 11 | 26% | 0.93% |
+| addr_typo | 11 | 26% | 0.57% |
+| old_phone | 10 | 23% | 0.48% |
+| old_address | 10 | 23% | 0.21% |
+| given_typo | 9 | 21% | 0.47% |
+| nickname | 8 | 19% | 0.34% |
+| dob_year | 8 | 19% | 1.38% |
 
 ### By source pair
 
 | source pair | missed pairs | wrongly merged pairs |
 |---|---|---|
-| HOSP / PHARM | 12 | 8 |
-| CLINIC / PHARM | 13 | 4 |
-| PHARM / PHARM | 16 | 1 |
-| CLINIC / CLINIC | 8 | 2 |
-| CLINIC / HOSP | 9 | 1 |
+| HOSP / PHARM | 9 | 8 |
+| CLINIC / PHARM | 8 | 4 |
 | HOSP / HOSP | 0 | 9 |
-| CLAIMS / PHARM | 3 | 1 |
+| PHARM / PHARM | 8 | 1 |
+| CLINIC / HOSP | 7 | 1 |
+| CLINIC / CLINIC | 4 | 2 |
 | CLAIMS / HOSP | 3 | 0 |
+| CLAIMS / PHARM | 2 | 1 |
+| CLAIMS / CLAIMS | 0 | 2 |
 | CLAIMS / CLINIC | 2 | 0 |
 
 ### Most confident false positives
