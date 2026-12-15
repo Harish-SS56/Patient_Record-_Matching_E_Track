@@ -1,18 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api/client";
+import AssistantPage from "./pages/AssistantPage";
 import EntityPage from "./pages/EntityPage";
 import MatchPage from "./pages/MatchPage";
 import MetricsPage from "./pages/MetricsPage";
 import ReviewPage from "./pages/ReviewPage";
 
-const TABS = ["Match", "Review", "Entity", "Metrics"] as const;
+const TABS = ["Match", "Review", "Entity", "Assistant", "Metrics"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("Match");
   const [entityId, setEntityId] = useState<number | null>(null);
   const version = useQuery({ queryKey: ["version"], queryFn: api.version });
+  const ai = useQuery({ queryKey: ["assistant-status"], queryFn: api.assistantStatus, staleTime: 60_000 });
 
   const openEntity = (id: number) => {
     setEntityId(id);
@@ -26,7 +28,12 @@ export default function App() {
           <h1 className="text-2xl font-semibold">Patient record matching</h1>
           <p className="text-sm text-slate-600">Find a patient across sources, link new records, review the uncertain ones.</p>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500">
+          {ai.data && (
+            <span className={`rounded-full px-2 py-0.5 ring-1 ${ai.data.enabled ? "bg-indigo-50 text-indigo-800 ring-indigo-200" : "bg-slate-100 text-slate-600 ring-slate-300"}`}>
+              {ai.data.enabled ? "AI assistant on" : "AI assistant off"}
+            </span>
+          )}
           {version.data
             ? `model ${version.data.model?.name ?? "none"} · api ${version.data.api_version} · ${version.data.git_sha}`
             : version.isError
@@ -52,6 +59,7 @@ export default function App() {
         {tab === "Match" && <MatchPage onOpenEntity={openEntity} />}
         {tab === "Review" && <ReviewPage onOpenEntity={openEntity} />}
         {tab === "Entity" && <EntityPage entityId={entityId} onChange={setEntityId} />}
+        {tab === "Assistant" && <AssistantPage />}
         {tab === "Metrics" && <MetricsPage />}
       </main>
     </div>

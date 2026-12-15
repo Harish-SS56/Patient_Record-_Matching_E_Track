@@ -308,7 +308,7 @@
         "tags": [
           "ops"
         ],
-        "summary": "Evaluation results of the active model (dev partition)",
+        "summary": "Evaluation results: dev report with curves, robustness study, AI experiment",
         "operationId": "metrics_v1_metrics_get",
         "responses": {
           "200": {
@@ -321,10 +321,272 @@
           }
         }
       }
+    },
+    "/v1/stats": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "What is in the database and how the review process is going",
+        "operationId": "get_stats_v1_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pairs/{record_a}/{record_b}": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "The model's score for any two stored records, with the reasons",
+        "operationId": "explain_pair_v1_pairs__record_a___record_b__get",
+        "parameters": [
+          {
+            "name": "record_a",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Record A"
+            }
+          },
+          {
+            "name": "record_b",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Record B"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairExplanation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entities/{entity_id}/graph": {
+      "get": {
+        "tags": [
+          "records"
+        ],
+        "summary": "Records of an entity as a graph: model score on every pair",
+        "operationId": "entity_graph_v1_entities__entity_id__graph_get",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Entity Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 40,
+              "minimum": 2,
+              "default": 24,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant/status": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Assistant Status",
+        "operationId": "assistant_status_v1_assistant_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant/suggest": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Second opinion on a pair of records (advisory; a reviewer decides)",
+        "operationId": "suggest_v1_assistant_suggest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestion"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant/chat": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Chat with the records assistant; the answer streams as server-sent events",
+        "operationId": "chat_v1_assistant_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^(user|assistant)$",
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatMessage"
+      },
+      "ChatRequest": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Messages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "ChatRequest"
+      },
       "DecisionIn": {
         "properties": {
           "record_a": {
@@ -555,6 +817,74 @@
           "took_ms"
         ],
         "title": "MatchResponse"
+      },
+      "PairExplanation": {
+        "properties": {
+          "record_a": {
+            "$ref": "#/components/schemas/RecordView"
+          },
+          "record_b": {
+            "$ref": "#/components/schemas/RecordView"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "match",
+              "review",
+              "no_match"
+            ],
+            "title": "Decision"
+          },
+          "same_entity": {
+            "type": "boolean",
+            "title": "Same Entity"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "human_decision": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Human Decision"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Suggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "record_a",
+          "record_b",
+          "score",
+          "decision",
+          "same_entity",
+          "reasons"
+        ],
+        "title": "PairExplanation"
       },
       "Reason": {
         "properties": {
@@ -988,6 +1318,16 @@
             },
             "type": "array",
             "title": "Reasons"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Suggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1020,6 +1360,138 @@
           "items"
         ],
         "title": "ReviewQueue"
+      },
+      "SuggestRequest": {
+        "properties": {
+          "record_a": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Record A"
+          },
+          "record_b": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Record B"
+          },
+          "with_model_score": {
+            "type": "boolean",
+            "title": "With Model Score",
+            "description": "Show the matching model's score and reasons to the language model. Off by default: a blind second opinion was more useful in the offline experiment",
+            "default": false
+          },
+          "refresh": {
+            "type": "boolean",
+            "title": "Refresh",
+            "description": "Ignore a stored suggestion and ask again",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_a",
+          "record_b"
+        ],
+        "title": "SuggestRequest"
+      },
+      "Suggestion": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "same",
+              "different",
+              "unsure"
+            ],
+            "title": "Verdict"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "evidence_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence For",
+            "default": []
+          },
+          "evidence_against": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Against",
+            "default": []
+          },
+          "check_next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check Next"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          },
+          "model_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Score"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "confidence",
+          "rationale"
+        ],
+        "title": "Suggestion",
+        "description": "A language-model second opinion on a pair. Advisory: only a human decision changes entities."
       },
       "ValidationError": {
         "properties": {

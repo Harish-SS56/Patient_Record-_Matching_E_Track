@@ -147,10 +147,112 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Evaluation results of the active model (dev partition) */
+        /** Evaluation results: dev report with curves, robustness study, AI experiment */
         get: operations["metrics_v1_metrics_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What is in the database and how the review process is going */
+        get: operations["get_stats_v1_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pairs/{record_a}/{record_b}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The model's score for any two stored records, with the reasons */
+        get: operations["explain_pair_v1_pairs__record_a___record_b__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/entities/{entity_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Records of an entity as a graph: model score on every pair */
+        get: operations["entity_graph_v1_entities__entity_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assistant Status */
+        get: operations["assistant_status_v1_assistant_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Second opinion on a pair of records (advisory; a reviewer decides) */
+        post: operations["suggest_v1_assistant_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chat with the records assistant; the answer streams as server-sent events */
+        post: operations["chat_v1_assistant_chat_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -161,6 +263,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChatMessage */
+        ChatMessage: {
+            /** Role */
+            role: string;
+            /** Content */
+            content: string;
+        };
+        /** ChatRequest */
+        ChatRequest: {
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+        };
         /** DecisionIn */
         DecisionIn: {
             /** Record A */
@@ -247,6 +361,27 @@ export interface components {
             matches: components["schemas"]["EntityMatch"][];
             /** Took Ms */
             took_ms: number;
+        };
+        /** PairExplanation */
+        PairExplanation: {
+            record_a: components["schemas"]["RecordView"];
+            record_b: components["schemas"]["RecordView"];
+            /** Score */
+            score: number;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "match" | "review" | "no_match";
+            /** Same Entity */
+            same_entity: boolean;
+            /** Reasons */
+            reasons: components["schemas"]["Reason"][];
+            /** Human Decision */
+            human_decision?: {
+                [key: string]: unknown;
+            } | null;
+            suggestion?: components["schemas"]["Suggestion"] | null;
         };
         /** Reason */
         Reason: {
@@ -379,6 +514,7 @@ export interface components {
             same_entity: boolean;
             /** Reasons */
             reasons: components["schemas"]["Reason"][];
+            suggestion?: components["schemas"]["Suggestion"] | null;
         };
         /** ReviewQueue */
         ReviewQueue: {
@@ -386,6 +522,66 @@ export interface components {
             total: number;
             /** Items */
             items: components["schemas"]["ReviewItem"][];
+        };
+        /** SuggestRequest */
+        SuggestRequest: {
+            /** Record A */
+            record_a: number;
+            /** Record B */
+            record_b: number;
+            /**
+             * With Model Score
+             * @description Show the matching model's score and reasons to the language model. Off by default: a blind second opinion was more useful in the offline experiment
+             * @default false
+             */
+            with_model_score: boolean;
+            /**
+             * Refresh
+             * @description Ignore a stored suggestion and ask again
+             * @default false
+             */
+            refresh: boolean;
+        };
+        /**
+         * Suggestion
+         * @description A language-model second opinion on a pair. Advisory: only a human decision changes entities.
+         */
+        Suggestion: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "same" | "different" | "unsure";
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Evidence For
+             * @default []
+             */
+            evidence_for: string[];
+            /**
+             * Evidence Against
+             * @default []
+             */
+            evidence_against: string[];
+            /** Check Next */
+            check_next?: string | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /** Llm Model */
+            llm_model?: string | null;
+            /** Model Score */
+            model_score?: number | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -658,6 +854,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_stats_v1_stats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    explain_pair_v1_pairs__record_a___record_b__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_a: number;
+                record_b: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairExplanation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entity_graph_v1_entities__entity_id__graph_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                entity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_status_v1_assistant_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    suggest_v1_assistant_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_v1_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -13,6 +13,13 @@ const LABELS: Record<keyof Form, string> = {
   address_line1: "Street address", city: "City", state: "State", postal_code: "Postal code", member_id: "Member number",
 };
 
+const PRESETS: { label: string; hint: string; form: Partial<Form> }[] = [
+  { label: "Typo and nickname", hint: "Mikey Walkr, born 1981-01-28", form: { given_name: "Mikey", family_name: "Walkr", dob: "1981-01-28", sex: "M" } },
+  { label: "Initial only", hint: "M Walker, born 1981-01-28", form: { given_name: "M", family_name: "Walker", dob: "1981-01-28" } },
+  { label: "Wrong birth date", hint: "Mike Walker, off by one day", form: { given_name: "Mike", family_name: "Walker", dob: "1981-01-29", sex: "M" } },
+  { label: "Nobody we know", hint: "should find no match", form: { given_name: "Zebulon", family_name: "Quarrington", dob: "1944-03-02", sex: "M" } },
+];
+
 /** Blank inputs are sent as missing values, not as empty strings. */
 function toRecord(f: Form): RecordIn {
   const v = (s: string) => (s.trim() === "" ? null : s.trim());
@@ -72,6 +79,23 @@ export default function MatchPage({ onOpenEntity }: { onOpenEntity: (id: number)
           className="space-y-3"
         >
           <h2 className="font-medium">Record to look up</h2>
+          <div className="flex flex-wrap gap-1.5" aria-label="Examples">
+            {PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                title={p.hint}
+                className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
+                onClick={() => {
+                  setForm({ ...EMPTY, ...p.form });
+                  add.reset();
+                  match.mutate(toRecord({ ...EMPTY, ...p.form }));
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           {(Object.keys(EMPTY) as (keyof Form)[]).map((k) => (
             <label key={k} className="block text-sm">
               <span className="text-slate-600">{LABELS[k]}</span>

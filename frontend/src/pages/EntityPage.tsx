@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
+import EntityGraph from "../components/EntityGraph";
 import { Card, ErrorNote, RecordLine } from "../components/ui";
 
 export default function EntityPage({ entityId, onChange }: { entityId: number | null; onChange: (id: number | null) => void }) {
   const [text, setText] = useState(entityId?.toString() ?? "");
   const entity = useQuery({ queryKey: ["entity", entityId], queryFn: () => api.entity(entityId!), enabled: entityId != null });
+  const graph = useQuery({ queryKey: ["graph", entityId], queryFn: () => api.graph(entityId!), enabled: entityId != null && entity.isSuccess });
+  const status = useQuery({ queryKey: ["assistant-status"], queryFn: api.assistantStatus, staleTime: 60_000 });
   return (
     <div className="space-y-4">
       <form
@@ -40,6 +43,7 @@ export default function EntityPage({ entityId, onChange }: { entityId: number | 
               ))}
             </ul>
           </Card>
+          {graph.data && graph.data.nodes.length > 1 && <EntityGraph key={graph.data.entity_id} graph={graph.data} aiEnabled={status.data?.enabled ?? false} />}
           <Card>
             <h3 className="mb-2 font-medium">History</h3>
             {entity.data.history.length === 0 ? (
