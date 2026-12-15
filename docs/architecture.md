@@ -24,7 +24,7 @@ and never changes an entity.
                     ▲
         React review UI (served by the same process)
 
- AI layer (optional, advisory; needs ANTHROPIC_API_KEY):
+ AI layer (optional, advisory; needs ANTHROPIC_API_KEY or GROQ_API_KEY):
    Review page ─► /v1/assistant/suggest ─► copilot ───────────┐
    Assistant   ─► /v1/assistant/chat ────► agent loop ────────┼─► 9 read-only tools ─► same PostgreSQL
    MCP clients ─► python -m linkage mcp ──────────────────────┘     (records, entities, pairs, queue, SQL, docs search)

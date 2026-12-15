@@ -14,7 +14,7 @@ them into entities, keep the links explainable, and let a reviewer fix the uncer
   review workload, calibration, robustness, AI copilot).
 * **AI layer (advisory, off the scoring path):** a reviewer copilot that gives a second opinion on uncertain pairs, a chat agent
   with nine read-only tools including retrieval over this repository's documentation, an MCP server exposing the same tools to
-  any MCP client, and no-code onboarding of a new source. Needs `ANTHROPIC_API_KEY`; everything else works without it.
+  any MCP client, and no-code onboarding of a new source. Needs `ANTHROPIC_API_KEY` or `GROQ_API_KEY`; everything else works without it.
   See `docs/assistant.md` and `docs/onboarding.md`.
 
 Development results (dev partition, pairwise): exact match F1 0.733 [0.723, 0.742], hand-tuned rules F1 0.964, model +
@@ -37,8 +37,10 @@ change the host ports (the database uses 5433 so it does not clash with a local 
 
 Without Docker, see `docs/runbook.md` (about 5 minutes with a local PostgreSQL 17).
 
-**AI features.** Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (docker compose passes it through; the key is never
-committed or logged). The header shows an "AI" indicator when it is set. Without a key the Review, Entity, Match and Metrics
+**AI features.** Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (Claude) or `GROQ_API_KEY` (Groq, with
+`LLM_PROVIDER=groq` if both are set); docker compose passes them through and the key is never committed or logged. The header
+shows an "AI assistant on (provider)" indicator when one is set; the Claude figures in `docs/assistant.md` were measured with Claude,
+not with Groq. Without a key the Review, Entity, Match and Metrics
 pages work as before and the assistant says it is off. Everything the language model sees is synthetic; see
 `docs/limitations.md` before using real records.
 

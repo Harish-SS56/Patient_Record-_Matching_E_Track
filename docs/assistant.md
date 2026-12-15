@@ -10,8 +10,36 @@ entity: a person decides.
  any MCP client (Claude Desktop, Claude Code, ...) ─────────► python -m linkage mcp ──► the same 9 tools
 ```
 
-It needs `ANTHROPIC_API_KEY` in the environment (a git-ignored `.env` works). Without it the UI shows "AI off" and
-everything else keeps working.
+It needs `ANTHROPIC_API_KEY` or `GROQ_API_KEY` in the environment (a git-ignored `.env` works). Without one the UI shows
+"AI off" and everything else keeps working.
+
+### Providers
+
+| | Anthropic (default) | Groq |
+|---|---|---|
+| Select with | `ANTHROPIC_API_KEY`, or `LLM_PROVIDER=anthropic` | `GROQ_API_KEY` with `LLM_PROVIDER=groq` (also chosen when only a Groq key is set) |
+| Default model | `claude-opus-5-5` | `openai/gpt-oss-120b` (`openai/gpt-oss-20b` is the cheaper alternative) |
+| Override with | `COPILOT_MODEL`, `AGENT_MODEL` | the same two variables |
+
+Only the transport changes. `assistant/groq.py` implements the two calls the code uses (`messages.parse` for one structured
+verdict, `messages.stream` for the tool-using chat agent) on Groq's OpenAI-compatible chat-completions endpoint, so the copilot,
+the agent loop, onboarding and the tools are the same code for both providers. The adapter turns the Anthropic-style history
+(assistant `tool_use` blocks, user `tool_result` blocks) into OpenAI messages and back, asks for a JSON-schema response for the
+structured calls (and repairs one invalid answer before giving up), retries rate-limit and 5xx answers, and never writes the key
+into an error message. `tests/test_groq.py` covers it offline with a scripted transport.
+
+Things to know before relying on Groq:
+
+* **The accuracy numbers below were measured with Claude** (87% of the model's uncertain pairs right against 64% for the model
+  itself). They say nothing about `gpt-oss-120b`. `python -m linkage assistant-eval` with a Groq key measures the gpt-oss
+  variants instead and writes `docs/evaluation/llm_adjudication_groq.{json,md}`, leaving the Claude report untouched. That
+  experiment has not been run: it needs 163 calls per variant.
+* **The free tier is small.** The key used during development reported 100 requests a day and 8,000 tokens a minute for
+  `openai/gpt-oss-120b`. The copilot (one call, about 1 to 3 s) fits easily. A chat question with several tool rounds sends the
+  growing history each round, so it can hit the per-minute token limit; the adapter waits out short limits and says plainly when
+  the daily limit is used up, and `assistant-eval` is resumable from its cache across days.
+* **Data leaving the machine.** Records sent to Groq are the synthetic ones, as with Claude; see `limitations.md` before using
+  real data.
 
 ## 1. Reviewer copilot
 
@@ -23,8 +51,8 @@ decides.
   matching score was shown and the active model version. Asking again is free; `refresh` forces a new call. *Pre-screen
   page* in the UI asks for a whole page of pairs with three parallel workers.
 * **Blind by default.** The copilot sees the two records, not the matching model's score (see the experiment below).
-* **Defaults:** `COPILOT_MODEL=claude-opus-5-5`, `COPILOT_EFFORT=medium`. Both were chosen from the measurement, not
-  assumed.
+* **Defaults:** `COPILOT_MODEL=claude-opus-5-5` (`openai/gpt-oss-120b` under Groq), `COPILOT_EFFORT=medium`. The Claude
+  defaults were chosen from the measurement, not assumed.
 * **Records are untrusted.** Field values are passed as data and the system prompt says text inside records is never an
   instruction.
 

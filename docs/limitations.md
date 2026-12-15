@@ -54,4 +54,8 @@
 * **Privacy.** Records contain personal data fields. Everything here is synthetic, and so is everything the AI layer sends to
   the external API. A real deployment needs access control, audit of reads and encryption at rest, which this prototype does
   not provide, and must either de-identify what is sent to a language-model API or run under an agreement that allows it (for
-  example a business associate agreement for health data).
+  example a business associate agreement for health data). This holds for both providers (Anthropic and Groq).
+* **The AI layer was measured with one provider.** The copilot's accuracy and the choice of default model come from experiments
+  with Claude. The Groq path (`openai/gpt-oss-120b`) is tested for correct plumbing and was exercised live on a few pairs and
+  questions, but its accuracy has not been measured, and the free tier (100 requests a day, 8,000 tokens a minute on the key used
+  here) is too small for the 163-pair experiment in one day or for heavy chat use.

@@ -39,19 +39,21 @@ python -m linkage explain                       # docs/data-model/query_plans.md
 python -m linkage predict --partition test --final   # predictions/test_predictions.csv (sealed test, once)
 python -m linkage openapi                       # docs/api/openapi.json
 python -m linkage robustness                    # docs/evaluation/robustness.{md,json}: harder generated data, retrained vs shipped model
-python -m linkage assistant-eval                # docs/evaluation/llm_adjudication.{md,json}; needs ANTHROPIC_API_KEY, cached, resumable
+python -m linkage assistant-eval                # docs/evaluation/llm_adjudication.{md,json}; needs a provider key, cached, resumable (Groq: writes llm_adjudication_groq.*)
 ```
 
 ## AI layer
 
-Set `ANTHROPIC_API_KEY` in `.env` (or the environment; with Docker, in the shell or `.env` next to `docker-compose.yml`, which
-passes it through). `GET /v1/assistant/status` and the "AI" pill in the header show whether it is on. Optional settings:
+Set `ANTHROPIC_API_KEY` (Claude) or `GROQ_API_KEY` (Groq) in `.env` (or the environment; with Docker, in the shell or `.env` next
+to `docker-compose.yml`, which passes both through). `GET /v1/assistant/status` and the "AI" pill in the header show whether it
+is on and which provider answers. Optional settings:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `COPILOT_MODEL` | `claude-opus-5-5` | model for the pair second opinion (chosen by the experiment) |
+| `LLM_PROVIDER` | auto | `anthropic` or `groq`; auto = Anthropic when its key is set, else Groq when only a Groq key is set |
+| `COPILOT_MODEL` | `claude-opus-5-5` (Groq: `openai/gpt-oss-120b`) | model for the pair second opinion (the Claude default was chosen by the experiment) |
 | `COPILOT_EFFORT` | `medium` | `low`, `medium` or `high` |
-| `AGENT_MODEL` | `claude-opus-5-5` | model for the chat assistant |
+| `AGENT_MODEL` | `claude-opus-5-5` (Groq: `openai/gpt-oss-120b`) | model for the chat assistant |
 | `AGENT_MAX_ROUNDS` | `8` | tool rounds per question |
 | `ASSISTANT_RATE_PER_MIN` | `30` | language-model calls per minute, all clients together |
 | `SOURCES_DIR` | `backend/sources.d` | where declarative source specs are stored |

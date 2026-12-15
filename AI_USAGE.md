@@ -86,9 +86,11 @@ These were found by running the code, the tests or a browser against it, not by 
 
 ## The product uses a language model
 
-Separate from the coding agent above, the running system can call Anthropic's Claude models through the API
-(`claude-opus-5-5` by default, `claude-haiku-5-5` was compared): the reviewer copilot, the chat assistant and, optionally,
-the proposal step of source onboarding. This is documented in `docs/assistant.md` and `docs/onboarding.md`.
+Separate from the coding agent above, the running system can call a hosted language model: Anthropic's Claude
+(`claude-opus-5-5` by default, `claude-haiku-5-5` was compared) or, through an adapter, a model served by Groq
+(`openai/gpt-oss-120b`; added when the Claude API credit ran out). It powers the reviewer copilot, the chat assistant and,
+optionally, the proposal step of source onboarding. This is documented in `docs/assistant.md` and `docs/onboarding.md`.
+The accuracy measurement was made with Claude only; the Groq path has not been measured.
 
 * It is **never on the scoring path**: predictions, thresholds and every number in `docs/evaluation/results_*.json` come from the
   LightGBM model and clustering, which need no API.
@@ -97,7 +99,18 @@ the proposal step of source onboarding. This is documented in `docs/assistant.md
   but not good enough to apply automatically, which is why it stays advisory.
 * It only ever saw **synthetic data**. Record text is passed as data with an instruction to ignore instructions inside it,
   and the key lives in a git-ignored `.env`.
-* Its tests use a scripted fake model, so the test suite needs no key.
+* Its tests use a scripted fake model and a scripted transport for the Groq adapter, so the test suite needs no key.
+
+## Where the agent was wrong while adding the Groq provider
+
+1. **A retry on one path only.** The first version of the adapter retried rate-limited requests for the one-shot structured call
+   but not for the streaming chat call. The first live chat question failed on the per-minute token limit. Both paths now share
+   the same wait logic, and a test covers the streaming case.
+2. **Waiting out a limit that does not end.** The retry logic first treated every 429 alike. A daily limit has a reset time in
+   hours, so waiting would hang the request; the adapter now waits only when the hint is short and otherwise says the daily
+   limit is used up.
+3. **A report labelled for one provider.** The adjudication report hard-coded the Claude model names. With a second provider
+   it would have overwritten the Claude results; it now picks variants per provider and writes `llm_adjudication_groq.*`.
 
 ## How output was checked
 
