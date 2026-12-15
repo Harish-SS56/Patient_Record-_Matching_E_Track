@@ -49,6 +49,10 @@ Findings, all in `docs/evaluation/llm_adjudication.md`:
 4. The Opus *informed* row is incomplete: 39 requests failed when the API credit ran out. Completed requests are cached;
    `python -m linkage assistant-eval` retries only the failed ones.
 
+**Before a demo.** `python -m linkage warm-suggestions [--limit 40]` stores an opinion for each of the most uncertain pairs in the
+review queue that has none (pairs that have one cost nothing; it stops at the first no-key or no-credit error and says so), so the
+queue shows them without a live call. Only pairs asked about while the model was reachable have an opinion.
+
 Cost: about 1.6k input and 0.5k output tokens per Opus call (roughly 1.7 US cents). The whole 163-pair experiment per variant is
 a few dollars.
 

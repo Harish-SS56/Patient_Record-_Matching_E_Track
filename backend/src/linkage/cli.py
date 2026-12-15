@@ -205,6 +205,26 @@ def cmd_assistant_eval(args) -> int:
     return 0
 
 
+def cmd_warm_suggestions(args) -> int:
+    """Pre-fill the copilot's second opinion for the top of the review queue (needs ANTHROPIC_API_KEY and credit)."""
+    from . import batch, config, review, training
+    from .assistant import copilot
+
+    if not config.assistant_enabled():
+        print("ANTHROPIC_API_KEY is not set; nothing to do", file=sys.stderr)
+        return 2
+    with db.connect(autocommit=True) as conn:
+        model = training.load_active_model(conn)
+        mv = batch.active_model_version(conn)
+        total, queue = review.queue_pairs(conn, mv, model.thresholds, limit=args.limit)
+    print(f"{total} pairs wait in the review queue; asking about the {len(queue)} most uncertain")
+    res = copilot.warm(config.database_url(), model, mv, [(a, b) for a, b, _s, _why in queue], workers=args.workers)
+    if "stopped_because" in res:
+        print("stopped:", res["stopped_because"], file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_onboard_source(args) -> int:
     from pathlib import Path
 
@@ -427,6 +447,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--partition", default="dev", choices=["train", "calib", "dev"])
     s.add_argument("--workers", type=int, default=8)
     s.set_defaults(func=cmd_assistant_eval)
+
+    s = sub.add_parser("warm-suggestions", help="store the copilot's second opinion for the top of the review queue, ahead of a demo")
+    s.add_argument("--limit", type=int, default=40, help="how many of the most uncertain pairs (default 40)")
+    s.add_argument("--workers", type=int, default=4)
+    s.set_defaults(func=cmd_warm_suggestions)
 
     s = sub.add_parser("onboard-source", help="profile a new source file, propose and check a mapping, optionally register it")
     s.add_argument("file", help="the source file (CSV-like)")

@@ -125,6 +125,24 @@ def test_sql_guard_rejects_everything_else(q):
         tools.check_readonly_sql(q)
 
 
+def test_warm_stores_opinions_once_and_stops_when_the_model_is_unavailable(client, two_records, fake_llm, model, test_url, monkeypatch):
+    a, b = two_records
+    mv = client.app.state.model_version_id
+    first = copilot.warm(test_url, model, mv, [(a, b)], workers=1, log=lambda *_: None)
+    assert first["asked"] == 1 and fake_llm["client"].parse_calls == 1
+    again = copilot.warm(test_url, model, mv, [(a, b)], workers=1, log=lambda *_: None)
+    assert again["cached"] == 1 and fake_llm["client"].parse_calls == 1          # an existing opinion costs nothing
+    # the queue now shows it without any live call (origin 'copilot')
+    with psycopg.connect(test_url, autocommit=True) as c:
+        assert (a, b) in assistant_api.cached_suggestions(c, [(a, b)], mv)
+
+    def no_credit(*args, **kw):
+        raise llm.AssistantUnavailable("no credit left")
+    monkeypatch.setattr(copilot, "suggest", no_credit)
+    stopped = copilot.warm(test_url, model, mv, [(a, b), (a, b), (a, b)], workers=1, log=lambda *_: None)
+    assert stopped["stopped_because"] == "no credit left" and stopped["skipped"] == 3     # none was stored
+
+
 def test_sql_query_runs_as_the_read_only_role_when_one_is_configured(conn, ctx, test_url, monkeypatch):
     """With READONLY_DATABASE_URL set the query runs as a role the database itself prevents from writing."""
     from psycopg.conninfo import make_conninfo

@@ -106,3 +106,38 @@ def suggest(conn: psycopg.Connection, model, a: int, b: int, *, model_version_id
          with_model_score, resp.usage.input_tokens, resp.usage.output_tokens))
     return {"verdict": out.verdict, "confidence": out.confidence, "rationale": out.rationale, **evidence, "cached": False,
             "llm_model": llm_model, "model_score": assessment["score"] if assessment else None}
+
+
+def warm(url: str, model, model_version_id: int | None, pairs: list[tuple[int, int]], *, workers: int = 4,
+         log=print) -> dict:
+    """Ask for (and store) a second opinion on each pair that has none yet, so the review queue shows them without a live call.
+
+    Meant to be run once while the language model is reachable, ahead of a demo or a review session. Pairs that already have a
+    stored opinion cost nothing. Stops at the first failure that will repeat for every pair (no key, no credit) and reports it.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .. import db
+
+    stop: list[str] = []
+
+    def one(pair: tuple[int, int]) -> str:
+        if stop:
+            return "skipped"
+        try:
+            with db.connect(url, autocommit=True) as conn:
+                out = suggest(conn, model, pair[0], pair[1], model_version_id=model_version_id, origin="copilot")
+            return "cached" if out.get("cached") else "asked"
+        except llm.AssistantUnavailable as exc:
+            stop.append(str(exc))
+            return "skipped"
+        except (LookupError, psycopg.Error):
+            return "failed"
+
+    with ThreadPoolExecutor(workers) as pool:
+        results = list(pool.map(one, pairs))
+    counts = {k: results.count(k) for k in ("asked", "cached", "failed", "skipped")}
+    log(f"{counts['asked']} new opinions, {counts['cached']} already stored, {counts['failed']} failed, {counts['skipped']} not tried")
+    if stop:
+        counts["stopped_because"] = stop[0]
+    return counts
