@@ -1,8 +1,11 @@
 # AI usage
 
-An AI coding agent was used throughout this project, working in the repository under the team's direction. The team chose the
-track, the architecture and the evaluation protocol, and reviewed what was produced. (Team: add the name and version of the
-tool you used here.)
+AI coding agents were used throughout this project, working in the repository under the team's direction:
+
+* **Claude Code** (Anthropic Claude) — primary architecture, PostgreSQL schema/migrations, LightGBM pipeline, FastAPI service, React UI, AI copilot/assistant, evaluation scripts, and tests.
+* **Antigravity** (Google DeepMind coding agent, Gemini) — kickoff fifth-source (`TELEHEALTH`) scaffolding, `late-batch` incremental runner, review-queue bridge fix, `DATA.md` post-normalisation SQL metrics, pre-freeze audit, and `docs/evaluation/lessons.md`.
+
+The team chose the track, the architecture, the split rules, and the evaluation protocol, and reviewed every change and metric produced.
 
 **What the agent did:** wrote most of the code, the SQL migrations, the tests and the documentation; ran the pipeline and the
 checks; produced the first version of each analysis.
@@ -83,6 +86,13 @@ These were found by running the code, the tests or a browser against it, not by 
 5. **A test that asserted the wrong equality.** The first test for the new pass compared the online and batch pass masks for
    equality; the online matcher also sets the trigram-rescue bit that batch only sets for records nothing else reached. The test
    now asserts the pair is proposed for the same reason (the pass's own bit), which is the property that matters.
+6. **High-score ambiguous bridges hidden by the review-band filter.** `incremental.link_record` returned `review_with` for bridges
+   above `t_link`, but `GET /v1/review/queue` originally filtered strictly to `t_review_low <= score < t_review_high` (`< 0.90`),
+   silently omitting any bridge scoring `>= 0.90`. Persisting `needs_review` and `review_reason` on `candidate_pair` (migration `0005`)
+   ensures flagged bridges appear at the top of the review queue regardless of score, verified by `tests/test_api.py`.
+7. **Missing `libgomp1` runtime library in slim Docker builds.** `python:3.11-slim` does not ship `libgomp.so.1`, causing
+   `uvicorn` to crash on startup when importing `lightgbm`. Caught by checking `docker compose logs app` and fixed by installing
+   `libgomp1` in `Dockerfile`.
 
 ## The product uses a language model
 
