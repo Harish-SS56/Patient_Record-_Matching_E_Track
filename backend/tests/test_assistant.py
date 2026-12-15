@@ -60,7 +60,7 @@ class _Stream:
 @pytest.fixture()
 def fake_llm(monkeypatch):
     holder = {"client": FakeClient()}
-    monkeypatch.setattr(llm, "client", lambda: holder["client"])
+    monkeypatch.setattr(llm, "client", lambda **kw: holder["client"])
     monkeypatch.setattr(config, "assistant_enabled", lambda: True)
     assistant_api._calls.clear()
     return holder
