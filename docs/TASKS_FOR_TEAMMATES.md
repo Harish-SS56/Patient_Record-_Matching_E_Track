@@ -17,13 +17,14 @@ request, and ask for a review before merging into `main`.
 | Card | Status |
 |---|---|
 | T1 nickname table | done by Vidya Sravani, merged (PR #3): 283 more name variants. Dev F1 is unchanged (0.9982, blocking recall 0.9939); it also fixed a duplicate `stephanie` key that had dropped "steph" and "stephie" |
-| T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
-| T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant). A second redesign from Ankith was not used; the team keeps one UI |
-| T9 demo script | a first version is in `docs/demo_script.md`; whoever presents should rehearse it once and fix what does not match the screen |
+| T3 lessons page | written by Ankith (`docs/evaluation/lessons.md`); claims that the reports did not support were corrected, and a duplicated commented-out copy left by a later edit was removed |
+| T8 normaliser edge cases | done by Vidya Sravani, merged: `backend/tests/test_normalize.py`. Her tests exposed three real gaps (letters such as ø and ß were dropped, a phone extension or an Indian leading 0 made the number invalid); they were marked as known limits, then fixed in `normalize.py` after `docs/evaluation/preprocessing_audit.md` showed that none of them occurs in the 200,000 records, so the data and the trained model are unaffected |
+| T5 UI polish | superseded twice: first by the reworked UI (keyboard shortcuts, filters, toast, graph, charts, assistant), then by the current rebuild (landing page, sign-in, design system, routed app, accessibility and responsive checks in a real browser). Ankith's separate redesign was not used; the team keeps one UI |
+| T9 demo script | `docs/demo_script.md`, updated for the current screens (landing page, sign-in, menu names); whoever presents should still rehearse it once and fix what does not match the screen |
 | T4 sample requests | done by Ankith, merged: `docs/api/examples.md` (8 requests, one clearly wrong result called out) |
 | Fifth source + late batch (the brief's expected on-the-day change) | done by Ankith, merged: TELEHEALTH source with an ABHA health ID, blocking pass B9, `late-batch` command, flagged review pairs (migration `0005`) |
 | T2 street abbreviations | Ankith's table was measured: dev F1 unchanged (0.9982), so it was not merged; it changes address normalisation after the model was trained. Safe to revisit with a retrain |
-| T6 frontend tests | the tests written for the discarded UI were not merged; a new set for the current components is in (`frontend/src/**/*.test.*`, 27 tests, run by `npm test` and in CI) |
+| T6 frontend tests | the tests written for the discarded UI were not merged; a new set for the current code is in (`frontend/src/**/*.test.*`, 59 tests, run by `npm test` and in CI), plus 13 browser tests with an accessibility scan (`frontend/e2e`, `npm run e2e`, also in CI) |
 | T7 data quality in DATA.md | done: measured tables with the SQL that reproduces them ("Measured after normalisation") |
 | T10 submission checklist | done: `docs/submission_checklist.md`, with what is still open for a person |
 | New, optional | read `docs/assistant.md` and try three questions on the Assistant tab; write down one answer that was wrong or unhelpful in `AI_USAGE.md` |
@@ -59,7 +60,7 @@ birth date, a stranger, ...), paste each request and the top result, and say whe
 *Done when:* 8 examples are documented, with one clearly wrong or surprising result called out.
 
 ### T5. UI polish (60 to 90 min)
-*Files:* `frontend/src/pages/*.tsx`, `frontend/src/components/ui.tsx`.
+*Files:* `frontend/src/pages/*.tsx`, `frontend/src/ui/*.tsx`.
 Pick up to three: show a "no results" illustration on empty states; add keyboard shortcuts on the review page (`S` same, `D`
 different, `U` unsure); add a filter on the review page by source system; make the match form remember the last search;
 show a confirmation toast after a decision. Keep the colours accessible (text plus colour, not colour alone).

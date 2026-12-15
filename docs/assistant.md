@@ -10,36 +10,55 @@ entity: a person decides.
  any MCP client (Claude Desktop, Claude Code, ...) ─────────► python -m linkage mcp ──► the same 9 tools
 ```
 
-It needs `ANTHROPIC_API_KEY` or `GROQ_API_KEY` in the environment (a git-ignored `.env` works). Without one the UI shows
-"AI off" and everything else keeps working.
+It needs at least one provider key in the environment (a git-ignored `.env` works). Without one the UI shows "AI off" and
+everything else keeps working. With several, they form a **failover chain**: when one fails, the next answers.
 
-### Providers
+### Providers and failover
 
-| | Anthropic (default) | Groq |
-|---|---|---|
-| Select with | `ANTHROPIC_API_KEY`, or `LLM_PROVIDER=anthropic` | `GROQ_API_KEY` with `LLM_PROVIDER=groq` (also chosen when only a Groq key is set) |
-| Default model | `claude-opus-5-5` | `openai/gpt-oss-120b` (`openai/gpt-oss-20b` is the cheaper alternative) |
-| Override with | `COPILOT_MODEL`, `AGENT_MODEL` | the same two variables |
+| Provider | Key | Default model | Notes |
+|---|---|---|---|
+| Anthropic | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | the copilot's accuracy numbers below were measured with it |
+| Groq | `GROQ_API_KEY` | `openai/gpt-oss-120b` | free tier, OpenAI-compatible endpoint |
+| NVIDIA NIM | `NVIDIA_API_KEY` | `meta/llama-3.3-70b-instruct` | free credits, OpenAI-compatible endpoint |
+| Hugging Face | `HF_TOKEN` | `openai/gpt-oss-120b` | Inference Providers router, free monthly credits |
+| Any other | `LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY` | none | OpenRouter, Ollama (`http://localhost:11434/v1`, no key), vLLM, LM Studio |
 
-Only the transport changes. `assistant/groq.py` implements the two calls the code uses (`messages.parse` for one structured
-verdict, `messages.stream` for the tool-using chat agent) on Groq's OpenAI-compatible chat-completions endpoint, so the copilot,
-the agent loop, onboarding and the tools are the same code for both providers. The adapter turns the Anthropic-style history
-(assistant `tool_use` blocks, user `tool_result` blocks) into OpenAI messages and back, asks for a JSON-schema response for the
-structured calls (and repairs one invalid answer before giving up), retries rate-limit and 5xx answers, and never writes the key
-into an error message. `tests/test_groq.py` covers it offline with a scripted transport.
+Override a model with `<NAME>_MODEL` (`GROQ_MODEL`, `NVIDIA_MODEL`, `HF_MODEL`, `ANTHROPIC_MODEL`). The order is Anthropic, Groq,
+NVIDIA, Hugging Face, custom, skipping any without a key; `LLM_PROVIDER=groq` moves one to the front and
+`LLM_PROVIDERS=groq,nvidia` fixes the list. `COPILOT_MODEL` and `AGENT_MODEL` apply to the first provider only; every other
+provider answers with its own model.
 
-Things to know before relying on Groq:
+`assistant/failover.py` classifies each failure and remembers it: a spent daily quota or an exhausted credit balance is skipped
+for 30 minutes, a rejected key for an hour, a rate limit or an outage for a minute, and an answer that was malformed is simply
+retried on the next provider. `GET /v1/assistant/status` lists the chain with each provider's model and any cooldown, and the
+header pill in the UI names the one that answers first. If every provider fails the call returns 503 with a message a person can
+act on, and nothing else in the product is affected.
+
+**Check it:** `python -m linkage llm-check` sends one structured request and one tool-calling request to each configured
+provider with synthetic data and prints which capabilities work. The Hugging Face and NVIDIA defaults are starting points that
+have not been run, because no key for either was available while this was written: run the check after adding a key, and
+change `NVIDIA_MODEL` or `HF_MODEL` if it reports a capability missing. On the day this document was last updated, the check
+reported the Groq key's daily limit used up and the Anthropic account without credit, so the assistant was off until a key with
+quota was added.
+
+Only the transport changes. `assistant/openai_compat.py` implements the two calls the code uses (`messages.parse` for one
+structured verdict, `messages.stream` for the tool-using chat agent) on an OpenAI-compatible chat-completions endpoint, so the
+copilot, the agent loop, onboarding and the tools are the same code for every provider. The adapter turns the Anthropic-style
+history (assistant `tool_use` blocks, user `tool_result` blocks) into OpenAI messages and back, asks for a JSON-schema response
+for the structured calls (and repairs one invalid answer before giving up), retries rate-limit and 5xx answers, and never writes
+a key into an error message. `tests/test_groq.py` and `tests/test_failover.py` cover it offline with scripted transports.
+
+Things to know before relying on a free tier:
 
 * **The accuracy numbers below were measured with Claude** (87% of the model's uncertain pairs right against 64% for the model
-  itself). They say nothing about `gpt-oss-120b`. `python -m linkage assistant-eval` with a Groq key measures the gpt-oss
-  variants instead and writes `docs/evaluation/llm_adjudication_groq.{json,md}`, leaving the Claude report untouched. That
-  experiment has not been run: it needs 163 calls per variant.
-* **The free tier is small.** The key used during development reported 100 requests a day and 8,000 tokens a minute for
-  `openai/gpt-oss-120b`. The copilot (one call, about 1 to 3 s) fits easily. A chat question with several tool rounds sends the
-  growing history each round, so it can hit the per-minute token limit; the adapter waits out short limits and says plainly when
-  the daily limit is used up, and `assistant-eval` is resumable from its cache across days.
-* **Data leaving the machine.** Records sent to Groq are the synthetic ones, as with Claude; see `limitations.md` before using
-  real data.
+  itself). They say nothing about any other model. `python -m linkage assistant-eval` with another provider's key measures
+  that provider's model and writes a separate report (`docs/evaluation/llm_adjudication_<provider>.{json,md}`), leaving the
+  Claude report untouched. That experiment has not been run for Groq, NVIDIA or Hugging Face: it needs 163 calls per variant.
+* **Free tiers are small.** The Groq key used during development reported 100 requests a day and 8,000 tokens a minute. The
+  copilot (one call, about 1 to 3 s) fits. A chat question with several tool rounds sends the growing history each round, so it
+  can hit a per-minute token limit; the adapter waits out short limits and says plainly when a daily limit is used up, and
+  `assistant-eval` is resumable from its cache across days.
+* **Data leaving the machine.** Records sent to any provider are the synthetic ones; see `limitations.md` before using real data.
 
 ## 1. Reviewer copilot
 
@@ -51,7 +70,7 @@ decides.
   matching score was shown and the active model version. Asking again is free; `refresh` forces a new call. *Pre-screen
   page* in the UI asks for a whole page of pairs with three parallel workers.
 * **Blind by default.** The copilot sees the two records, not the matching model's score (see the experiment below).
-* **Defaults:** `COPILOT_MODEL=claude-opus-5-5` (`openai/gpt-oss-120b` under Groq), `COPILOT_EFFORT=medium`. The Claude
+* **Defaults:** the first provider's default model (`claude-opus-5-5` for Anthropic), `COPILOT_EFFORT=medium`. The Claude
   defaults were chosen from the measurement, not assumed.
 * **Records are untrusted.** Field values are passed as data and the system prompt says text inside records is never an
   instruction.

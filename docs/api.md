@@ -5,8 +5,11 @@ The OpenAPI document is served at `/openapi.json` (interactive docs at `/docs`) 
 
 | Method and path | What it does |
 |---|---|
-| `GET /health` | database reachable, model loaded |
+| `GET /health` | database reachable, schema up to date, model loaded. 503 with the reason otherwise (including `run python -m linkage migrate` when migrations are pending). Always open |
 | `GET /version` | API version, **git SHA**, active **model version**, thresholds |
+| `GET /v1/auth/config` | does this server require sign-in (`login_required`), are accounts available (`login_enabled`), is a shared token accepted (`api_key_accepted`). Open, so the UI can decide what to show |
+| `POST /v1/auth/login` | `{username, password}` returns `{access_token, token_type, expires_in, user}`. 401 for a wrong password or a locked account (the message does not say which), 429 after 20 attempts from one address in five minutes |
+| `GET /v1/auth/me` | the signed-in user (`username`, `role`, `display_name`) |
 | `POST /v1/match` | rank the stored entities a record probably belongs to; each match has a score, a decision (`match`, `review`, `no_match`), the blocking passes that found it and the reasons behind the score. A probe with no date of birth, phone, member number, health id or street address is never `match`: the response has `limited_evidence: true` and a `note` |
 | `POST /v1/records` | store a record and link it to an entity (incremental linking; no full re-run). 201 on success, 409 if `(source_system, source_record_key)` exists, 422 on invalid values |
 | `GET /v1/records/{id}` | one stored record and its current entity |
@@ -20,6 +23,18 @@ The OpenAPI document is served at `/openapi.json` (interactive docs at `/docs`) 
 | `GET /v1/assistant/status` | whether the AI layer is on, models, rate limit, the tools and the number of indexed documentation chunks |
 | `POST /v1/assistant/suggest` | second opinion on a pair (`same`, `different`, `unsure`, confidence, evidence); cached; advisory |
 | `POST /v1/assistant/chat` | chat with the records assistant; the answer streams as server-sent events |
+
+## Access, errors and tracing
+
+With `AUTH_REQUIRED=true` or `API_TOKEN` set, every `/v1` call needs `Authorization: Bearer <token>` (a token from `/v1/auth/login`, or
+the shared token; the shared token is also accepted as `X-API-Key`). `/health`, `/version`, `/v1/auth/config`, `/v1/auth/login`, the
+interactive docs and the UI files stay open. Without either setting the API is open. Answers: 401 no or invalid credential, 403 the
+role is too low (`POST /v1/records` and `POST /v1/review/decisions` need `reviewer`; everything else needs only a signed-in user),
+422 invalid input, 429 a rate limit, 503 a dependency is unavailable. Every response carries `X-Request-ID`; a server error is
+`{"detail": "internal error", "request_id": "..."}` and the same id is on the log line (`security.md`).
+
+Any path that is not an API path and not a file is answered with the web app (`index.html`), so `/app/review` works after a reload.
+A mistyped `/v1/...` path is a JSON 404.
 
 ## Example
 

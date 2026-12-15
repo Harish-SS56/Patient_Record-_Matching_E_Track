@@ -97,10 +97,14 @@ These were found by running the code, the tests or a browser against it, not by 
 ## The product uses a language model
 
 Separate from the coding agent above, the running system can call a hosted language model: Anthropic's Claude
-(`claude-opus-5-5` by default, `claude-haiku-5-5` was compared) or, through an adapter, a model served by Groq
-(`openai/gpt-oss-120b`; added when the Claude API credit ran out). It powers the reviewer copilot, the chat assistant and,
+(`claude-opus-5-5` by default, `claude-haiku-5-5` was compared) or, through an adapter for OpenAI-compatible APIs, a model
+served by Groq (`openai/gpt-oss-120b`; added when the Claude API credit ran out), NVIDIA NIM, Hugging Face or any other
+compatible server. Providers are tried in a fixed order and the next one takes over when one runs out of quota
+(`docs/assistant.md`). It powers the reviewer copilot, the chat assistant and,
 optionally, the proposal step of source onboarding. This is documented in `docs/assistant.md` and `docs/onboarding.md`.
-The accuracy measurement was made with Claude only; the Groq path has not been measured.
+The accuracy measurement was made with Claude only; the Groq path has not been measured, and the NVIDIA and Hugging Face
+providers have so far only run against scripted servers, never live (no keys were available): `python -m linkage llm-check`
+reports what works once a key is added.
 
 * It is **never on the scoring path**: predictions, thresholds and every number in `docs/evaluation/results_*.json` come from the
   LightGBM model and clustering, which need no API.
@@ -127,6 +131,40 @@ The accuracy measurement was made with Claude only; the Groq path has not been m
    pinned runtime dependency and `tests/test_requirements.py` fails if the code imports any package that `requirements.txt`
    does not pin.
 
+## Where the agent was wrong while hardening the service and rebuilding the front end
+
+1. **A push that turned the build red, twice.** The provider-chain commit changed how the language-model client is called and the
+   scripted test doubles did not accept the new argument, so CI failed on that commit (the next commit fixed the doubles). Later the front-end rebuild passed `tsc` locally but failed in CI: the config and test
+   files use `node:fs`, `node:path` and `__dirname`, `@types/node` was never declared, and a stray copy of it at the root of the
+   drive let the local build through. It was found by reading the CI annotations and fixed by declaring the dependency; the fix was
+   then checked with `npm ci`, the build and the tests in a copy outside that folder tree.
+2. **A semantic-blocking experiment that compared the wrong sets.** The first report counted candidate pairs across all three
+   partitions (about 176,000 pairs and a precision of 0.146) against the official dev figures (51,349 pairs, recall 0.9976).
+   The mismatch was noticed when the baseline row did not reproduce the published numbers; the experiment now restricts both
+   sides to the dev partition. The first draft of its report text also claimed more than the table showed and was rewritten from
+   the numbers. The result stands: embeddings add recall only at a candidate cost the rules do not need, so they were not adopted.
+   The same goes for the retrieval experiment: the hybrid search did not beat the plain lexical one, so the simpler one stays.
+3. **A migration not applied to a database that was already there.** The first browser run failed to sign in with a server error
+   (`relation "app_user" does not exist`) because the long-lived development database had not been migrated to the new schema.
+   The service now checks the schema on `/health` and answers 503 with the command to run instead of failing later on a user.
+4. **Colours that looked right and measured wrong.** A single colour ramp for the heat map left a band of mid tones where neither
+   dark nor white text reaches the 4.5:1 contrast ratio, and two chart palettes failed the colour-blindness check (teal beside
+   magenta; a teal that was too grey). The ramp was split in two and the palette was changed to one that passes the checker
+   (`frontend/src/styles/tokens.test.ts` keeps the contrast and the chart colours from drifting).
+5. **A path bug that only appears on Windows.** The single-page-app fallback worked in the tests on one path style and failed on
+   the development machine because Starlette passes backslash paths there; the handler now normalises them and has a test.
+6. **Claims about the code that were wrong when checked against it.** While updating the documentation, four statements written
+   from memory did not survive a look at the code: that sign-in had no per-address rate limit (it has: 20 attempts in 5 minutes),
+   that a locked account returns 429 (it returns 401), that four-digit postal codes are kept (they are dropped to missing) and
+   that the admin role can do more than the reviewer role (it cannot yet). Each was corrected in the text.
+7. **A test with an arithmetic slip.** The landing page works out how many record pairs a naive comparison would need
+   (20,220 records give 204,414,090). The expected value typed into the test by hand was off by 9,000; the function was right and
+   the test caught the agent's own arithmetic, not a bug in the page.
+8. **Teammate-written pages with unsupported claims** (the agent's own review of Antigravity's lessons page). One example was
+   filed under pairs that blocking never proposed although its score was above the link threshold; two percentages were quoted
+   against the wrong denominator; and a "97.5% batch precision" appeared in no report. These were corrected against
+   `error_analysis_dev.md`, and a second edit that left a commented-out copy of the page in the file was cleaned up.
+
 ## How output was checked
 
 * Unit tests for normalisation, adapters, clustering, metrics and truth isolation; database tests for constraints, blocking
@@ -137,5 +175,10 @@ The accuracy measurement was made with Claude only; the Groq path has not been m
 * The assistant is tested with a scripted fake model (`tests/test_assistant.py`: SQL guard, every tool, the agent loop, caching, rate
   limit, error messages) and was run live on real questions; the UI was driven in a headless browser (match, review with the
   copilot, entity graph, chat streaming, all metrics views, narrow screen) and checked for console errors.
+* The front end is checked by 59 unit tests (including contrast ratios computed from the stylesheet) and by 13 browser tests in
+  real Chrome (CI runs them in Chromium against a fresh database): sign-in, every screen, the review decision, the entity graph,
+  three screen widths with no horizontal overflow, and an accessibility scan (axe, WCAG 2.0/2.1 A and AA) on each screen.
+* The preprocessing was audited by reading all 200,000 raw records through the adapters and the normaliser
+  (`docs/evaluation/preprocessing_audit.md`), and over- and under-fitting was measured (`docs/evaluation/fit_diagnostics.md`).
 * Claims in the documentation about the AI layer were checked against the code that implements them (event names, limits,
   defaults), and numbers were copied from the generated reports, not from memory.

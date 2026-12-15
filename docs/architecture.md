@@ -20,11 +20,12 @@ and never changes an entity.
                     ▼
         entity + record_entity_link (score, model version, history)
                     ▲
-   FastAPI:  /v1/match   /v1/records (incremental link)   /v1/review/*   /health  /version
+   FastAPI:  /v1/match   /v1/records (incremental link)   /v1/review/*   /v1/auth/*   /health  /version
+        request id + JSON access log on every call; sign-in and roles when AUTH_REQUIRED is set
                     ▲
-        React review UI (served by the same process)
+        React single-page app (landing, sign-in, review UI), served by the same process or hosted apart
 
- AI layer (optional, advisory; needs ANTHROPIC_API_KEY or GROQ_API_KEY):
+ AI layer (optional, advisory; needs one provider key, fails over along Anthropic > Groq > NVIDIA > Hugging Face > custom):
    Review page ─► /v1/assistant/suggest ─► copilot ───────────┐
    Assistant   ─► /v1/assistant/chat ────► agent loop ────────┼─► 9 read-only tools ─► same PostgreSQL
    MCP clients ─► python -m linkage mcp ──────────────────────┘     (records, entities, pairs, queue, SQL, docs search)
@@ -50,6 +51,10 @@ and never changes an entity.
 | The language model stays off the scoring path | Scores must be reproducible and free of an external dependency. The copilot is measured separately (`evaluation/llm_adjudication.md`): it is right far more often than the model on uncertain pairs, but applying its verdicts automatically does not improve F1, so it advises a human. |
 | One tool set for the chat agent and the MCP server | `assistant/tools.py` defines nine tools once; the agent loop and `mcp_server.py` both use them, so what is tested is what is exposed. Tools are read-only except `propose_decision`, which stores a suggestion row. |
 | Retrieval over the documentation lives in PostgreSQL | Weighted full-text search over about 200 heading-sized chunks, trigram fallback, no embeddings and no second service. The corpus is small and technical, exact terms work, and the ranking is inspectable. |
+| Semantic (embedding) blocking and embedding search were measured and not adopted | A nearest-neighbour pass on name embeddings added 22,630 candidate pairs for 13 true ones, and an embedding index retrieved the right documentation section no more often than the lexical one (37 against 39 of 43 questions, within noise). Both would add a model download and a vector index for no measured gain (`evaluation/semantic_blocking.md`, `evaluation/rag_retrieval.md`). |
+| Sign-in is an account table, scrypt hashes and a short-lived signed token | No refresh token and no session store: the token carries the username and role, and the database is checked on every request, so deactivating an account takes effect at once. Five wrong passwords lock an account for fifteen minutes. A shared `API_TOKEN` remains for the simplest setups (`security.md`). |
+| The AI layer is a chain of providers | A free tier runs out. `assistant/failover.py` skips a provider whose quota or key has failed for a while and tries the next, using the same two calls for every provider, so nothing else in the product depends on which one answers. |
+| One origin by default, split hosting supported | The API serves the built UI (`api/spa.py` also answers deep links), so there is nothing to configure. A static host plus a separate API needs `VITE_API_BASE`, `CORS_ORIGINS` and sign-in (`runbook.md`). |
 | Free-form SQL for analytics is guarded, not trusted | One `SELECT`, read-only transaction, 4 s timeout, 50 rows, forbidden keywords. A deployment should add a read-only database role as the real boundary. |
 | Sources are data, not only code | A `SourceSpec` JSON (column mapping, name layout, date format, sex codes, address layout) builds an adapter; the proposal is checked on the whole file and reviewed by a human before `--write` (`onboarding.md`). The built-in adapters stay as plain modules. |
 
@@ -57,7 +62,7 @@ and never changes an entity.
 
 | Path | Role |
 |---|---|
-| `backend/db/migrations/` | SQL schema: core tables and constraints, blocking indexes, matching tables, assistant tables (`doc_chunk`, `assistant_suggestion`) |
+| `backend/db/migrations/` | SQL schema (0001 to 0008): core tables and constraints, blocking indexes, matching tables, assistant tables (`doc_chunk`, `assistant_suggestion`), address blocking, raw scores, user accounts |
 | `backend/src/linkage/sources/` | one adapter per source system |
 | `normalize.py`, `lexicon.py` | shared cleaning, nickname and street-abbreviation tables |
 | `blocking.py`, `matcher.py` | batch passes and the same logic for one probe record |
@@ -71,5 +76,7 @@ and never changes an entity.
 | `mcp_server.py` | MCP server over the same tools |
 | `sources/declarative.py`, `onboarding.py` | spec-driven adapters; profile, propose, check and register a new source |
 | `sources/telehealth.py`, `late_batch.py`, `data_generation/synth/kickoff.py` | the prepared fifth source (tab-delimited, day-first dates, an ABHA health ID matched by blocking pass B9), the late-batch linker that compares incremental linking with a full re-cluster, and the generator of its synthetic data |
-| `api/` | FastAPI app and Pydantic schemas; `api/assistant.py` for stats, pair and graph views and the assistant endpoints |
-| `frontend/` | Vite + React + TypeScript + Tailwind + TanStack Query, client types generated from the OpenAPI document; hand-written SVG charts with no chart library |
+| `api/` | FastAPI app and Pydantic schemas; `api/assistant.py` for stats, pair and graph views and the assistant endpoints; `api/auth_routes.py` for sign-in; `api/spa.py` serves the built UI and its deep links |
+| `auth.py`, `observability.py` | accounts, password hashing, tokens and role checks; request ids, JSON logs and the content-security policy |
+| `assistant/failover.py`, `assistant/openai_compat.py`, `assistant/check.py` | the provider chain with cooldowns, the OpenAI-compatible transport (Groq, NVIDIA, Hugging Face, custom) and `llm-check` |
+| `frontend/` | Vite + React + TypeScript + Tailwind 4 + React Router + TanStack Query + Radix; client types generated from the OpenAPI document; hand-written SVG charts with no chart library. `src/index.css` holds the only copy of the palette; `src/app/` the shell, router and sign-in state; `src/pages/` one file per screen; `e2e/` the browser tests |
