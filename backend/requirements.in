@@ -1,0 +1,10 @@
+# Direct runtime dependencies, pinned. requirements.txt is the full resolved set (generated in a clean venv).
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+psycopg[binary]==3.3.10
+numpy==2.4.6
+scikit-learn==1.9.1
+lightgbm==4.7.0
+RapidFuzz==3.14.7
+python-dotenv==1.2.4

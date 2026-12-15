@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 
+# local caches
+backend/.cache/
+
 # node
 node_modules/
 .next/
@@ -19,3 +22,6 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# build output
+frontend/dist/
