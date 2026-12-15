@@ -1,11 +1,11 @@
 # AI usage
 
-AI coding agents were used throughout this project, working in the repository under the team's direction:
+AI coding assistants were used on this project, working in the repository under the team's direction:
 
-* **Claude Code** (Anthropic Claude) — primary architecture, PostgreSQL schema/migrations, LightGBM pipeline, FastAPI service, React UI, AI copilot/assistant, evaluation scripts, and tests.
+* **Claude Code** (Anthropic) — most of the implementation: PostgreSQL schema and migrations, the LightGBM pipeline, the FastAPI service, the React UI, the optional AI copilot and assistant, evaluation scripts and tests, and a first draft of the architecture plan, which the team read and agreed before building.
 * **Antigravity** (Google DeepMind coding agent, Gemini) — kickoff fifth-source (`TELEHEALTH`) scaffolding, `late-batch` incremental runner, review-queue bridge fix, `DATA.md` post-normalisation SQL metrics, pre-freeze audit, and `docs/evaluation/lessons.md`.
 
-The team chose the track, the architecture, the split rules, and the evaluation protocol, and reviewed every change and metric produced.
+The team chose the track, agreed the architecture and the build order, set the split rules and the evaluation protocol, and decided what to ship.
 
 **What the agent did:** wrote most of the code, the SQL migrations, the tests and the documentation; ran the pipeline and the
 checks; produced the first version of each analysis.

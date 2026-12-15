@@ -139,8 +139,9 @@ python -m linkage warm-suggestions           # store second opinions for the top
 
 ## Who built what
 
-From the commit history (`git shortlog`), so it can be checked. Most of the system was built by Harish with an AI coding agent
-(`AI_USAGE.md` says what the agent did and where it was wrong); the other two members contributed these pieces.
+From the commit history (`git shortlog`), so it can be checked. The three of us chose the track, the design and the rules together;
+most of the code was written by Harish working with an AI coding assistant, and the other two members contributed the pieces
+below. `AI_USAGE.md` says which tools were used and where they were wrong.
 
 | Member | Parts |
 |---|---|
