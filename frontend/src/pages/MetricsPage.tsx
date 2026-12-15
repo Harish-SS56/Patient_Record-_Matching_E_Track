@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { Card, ErrorNote } from "../components/ui";
 
 type Row = Record<string, unknown>;
+const num = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(5));
 const pct = (x: unknown) => (typeof x === "number" ? (x * 100).toFixed(2) + "%" : "–");
 
 function Prf({ title, r }: { title: string; r: Row | undefined }) {
@@ -50,7 +51,7 @@ export default function MetricsPage() {
           <h3 className="mb-2 font-medium">Thresholds</h3>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-sm">
             {Object.entries(v.data?.thresholds ?? {}).map(([k, x]) => (
-              <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd>{String(x)}</dd></div>
+              <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd>{typeof x === "number" ? num(x) : String(x)}</dd></div>
             ))}
           </dl>
         </Card>
@@ -60,7 +61,7 @@ export default function MetricsPage() {
             {Object.entries(q.data?.model_metrics ?? {})
               .filter(([, x]) => typeof x === "number")
               .map(([k, x]) => (
-                <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd>{Number(x).toFixed(5)}</dd></div>
+                <div key={k} className="contents"><dt className="text-slate-600">{k}</dt><dd>{num(Number(x))}</dd></div>
               ))}
           </dl>
         </Card>

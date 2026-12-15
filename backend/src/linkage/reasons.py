@@ -106,7 +106,7 @@ def _v(vals: dict[str, float], name: str) -> float | None:
     return None if x is None or math.isnan(x) else x
 
 
-def _topic_text(topic: str, vals: dict[str, float]) -> str:
+def _topic_text(topic: str, vals: dict[str, float]) -> str | None:
     """One plain-English phrase for a topic, from the feature values of the pair."""
     if topic == "date of birth":
         if _v(vals, "dob_eq") == 1:
@@ -145,7 +145,11 @@ def _topic_text(topic: str, vals: dict[str, float]) -> str:
         if sw is not None and sw > 0.9:
             return "given and family names look swapped"
         mid = _v(vals, "middle_state")
-        return "same middle initial" if mid == 1 else ("different middle initials" if mid == 0 else "names are in the same order")
+        if mid == 1:
+            return "same middle initial"
+        if mid == 0:
+            return "different middle initials"
+        return None                               # nothing to say: the topic is left out
     if topic == "sex":
         sm = _v(vals, "sex_match")
         return "same sex" if sm == 1 else ("different sex" if sm == 0 else "a sex value is missing")
@@ -176,6 +180,15 @@ def _topic_text(topic: str, vals: dict[str, float]) -> str:
     return topic
 
 
+# A reason that only says "there is nothing to compare" is not evidence either way, even when the model's
+# interactions give it a non-zero effect, so it is reported as neutral rather than as for or against.
+_NO_DATA_MARKERS = ("is missing", "are missing", "no phone number", "no comparable")
+
+
+def is_neutral(text: str) -> bool:
+    return any(m in text for m in _NO_DATA_MARKERS)
+
+
 def top_reasons(feature_names: list[str], x_row, contrib_row, k: int = 5, min_effect: float = 0.15) -> list[dict]:
     """Contributions summed per topic (given name, date of birth, phone, ...), strongest first.
 
@@ -188,7 +201,14 @@ def top_reasons(feature_names: list[str], x_row, contrib_row, k: int = 5, min_ef
         topic = TOPIC_OF.get(name)
         if topic is not None:
             totals[topic] = totals.get(topic, 0.0) + float(contrib_row[i])
-    out = [{"feature": t, "effect": round(v, 3), "direction": "match" if v > 0 else "no_match",
-            "text": _topic_text(t, vals)} for t, v in totals.items() if abs(v) >= min_effect]
-    out.sort(key=lambda r: -abs(r["effect"]))
+    out = []
+    for topic, v in totals.items():
+        if abs(v) < min_effect:
+            continue
+        text = _topic_text(topic, vals)
+        if text is None:
+            continue
+        direction = "neutral" if is_neutral(text) else ("match" if v > 0 else "no_match")
+        out.append({"feature": topic, "effect": round(v, 3), "direction": direction, "text": text})
+    out.sort(key=lambda r: (r["direction"] == "neutral", -abs(r["effect"])))      # evidence first, "no data" last
     return out[:k]

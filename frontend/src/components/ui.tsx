@@ -28,22 +28,30 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function Reasons({ reasons }: { reasons: Reason[] }) {
   if (!reasons.length) return null;
   const max = Math.max(...reasons.map((r) => Math.abs(r.effect)), 1);
+  const style = {
+    match: { bar: "bg-emerald-500", mark: "+", label: "supports a match: " },
+    no_match: { bar: "bg-rose-500", mark: "−", label: "argues against a match: " },
+    neutral: { bar: "bg-slate-300", mark: "·", label: "nothing to compare: " },
+  } as const;
   return (
     <ul className="space-y-1 text-sm" aria-label="Why the model scored this pair">
-      {reasons.map((r) => (
-        <li key={r.feature} className="flex items-center gap-2">
-          <span className="w-44 shrink-0 text-slate-600">{r.feature}</span>
-          <span
-            className={`h-2 rounded ${r.effect > 0 ? "bg-emerald-500" : "bg-rose-500"}`}
-            style={{ width: `${Math.max(4, (Math.abs(r.effect) / max) * 96)}px` }}
-            aria-hidden
-          />
-          <span className="text-slate-800">
-            <span className="sr-only">{r.effect > 0 ? "supports a match: " : "argues against a match: "}</span>
-            {r.effect > 0 ? "+" : "−"} {r.text}
-          </span>
-        </li>
-      ))}
+      {reasons.map((r) => {
+        const st = style[r.direction];
+        return (
+          <li key={r.feature} className="flex items-center gap-2">
+            <span className="w-44 shrink-0 text-slate-600">{r.feature}</span>
+            <span
+              className={`h-2 rounded ${st.bar}`}
+              style={{ width: `${r.direction === "neutral" ? 8 : Math.max(4, (Math.abs(r.effect) / max) * 96)}px` }}
+              aria-hidden
+            />
+            <span className={r.direction === "neutral" ? "text-slate-500" : "text-slate-800"}>
+              <span className="sr-only">{st.label}</span>
+              {st.mark} {r.text}
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
