@@ -1,0 +1,77 @@
+"""Incremental linking and review decisions, against a real database and the trained model."""
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from conftest import make_record
+from linkage import incremental, training
+from linkage.ingest import insert_record
+
+
+@pytest.fixture()
+def mv(conn, model):
+    return training.register(conn, model)
+
+
+def test_a_copy_of_an_existing_patient_joins_their_entity_and_a_stranger_does_not(conn, model, mv):
+    a = incremental.link_record(conn, model, make_record("N1", "Rajesh", "Kumar", date(1978, 4, 9), phone="9812345678",
+                                                         street="12 Park Road", city="Pune", postal="411001"),
+                                model_version_id=mv)
+    assert a["action"] == "new_entity"
+    b = incremental.link_record(conn, model, make_record("N2", "Rajesh", "Kumar", date(1978, 4, 9), phone="9812345678",
+                                                         street="12 Park Rd", city="Pune", postal="411001", source="HOSP"),
+                                model_version_id=mv)
+    assert b["action"] == "attached" and b["entity_id"] == a["entity_id"]
+    c = incremental.link_record(conn, model, make_record("N3", "Meera", "Iyer", date(1991, 11, 30)), model_version_id=mv)
+    assert c["action"] == "new_entity" and c["entity_id"] != a["entity_id"]
+
+
+def test_late_batch_links_without_touching_existing_links(conn, model, mv):
+    first = incremental.link_record(conn, model, make_record("L1", "Sunita", "Verma", date(1969, 8, 21), phone="9000011111"),
+                                    model_version_id=mv)
+    before = conn.execute("SELECT count(*) FROM record_entity_link WHERE is_current").fetchone()[0]
+    out = [incremental.link_record(conn, model, make_record(f"L{i}", g, f, d, phone=p), model_version_id=mv)
+           for i, (g, f, d, p) in enumerate([("Sunita", "Verma", date(1969, 8, 21), "9000011111"),
+                                              ("Anil", "Gupta", date(1975, 1, 1), None)], start=2)]
+    assert out[0]["entity_id"] == first["entity_id"]
+    assert out[1]["entity_id"] != first["entity_id"]
+    after = conn.execute("SELECT count(*) FROM record_entity_link WHERE is_current").fetchone()[0]
+    assert after == before + 2
+    assert conn.execute("SELECT count(*) FROM record_entity_link WHERE NOT is_current").fetchone()[0] == 0
+
+
+def test_human_same_decision_merges_entities_and_keeps_history(conn, model, mv):
+    r1 = incremental.link_record(conn, model, make_record("H1", "Vikram", "Singh", date(1980, 2, 2)), model_version_id=mv)
+    r2 = incremental.link_record(conn, model, make_record("H2", "Zubin", "Mehta", date(1955, 5, 5)), model_version_id=mv)
+    assert r1["entity_id"] != r2["entity_id"]
+    out = incremental.apply_decision(conn, r1["record_id"], r2["record_id"], "same", "tester", model_version_id=mv)
+    assert "merged" in out["action"]
+    ents = {e for (e,) in conn.execute("SELECT entity_id FROM record_entity_link WHERE is_current").fetchall()}
+    assert len(ents) == 1
+    assert conn.execute("SELECT count(*) FROM link_history WHERE reason LIKE 'human:merge%'").fetchone()[0] >= 1
+    assert conn.execute("SELECT count(*) FROM review_decision").fetchone()[0] == 1
+
+
+def test_human_different_decision_splits_a_wrong_merge(conn, model, mv):
+    r1 = incremental.link_record(conn, model, make_record("S1", "Ravi", "Shah", date(1972, 3, 3), phone="9111122222"),
+                                 model_version_id=mv)
+    r2 = incremental.link_record(conn, model, make_record("S2", "Ravi", "Shah", date(1972, 3, 3), phone="9111122222",
+                                                          source="HOSP"), model_version_id=mv)
+    assert r2["entity_id"] == r1["entity_id"]
+    out = incremental.apply_decision(conn, r1["record_id"], r2["record_id"], "different", "tester", model_version_id=mv)
+    assert "new entity" in out["action"]
+    e = dict(conn.execute("SELECT record_id, entity_id FROM record_entity_link WHERE is_current").fetchall())
+    assert e[r1["record_id"]] != e[r2["record_id"]]
+
+
+def test_link_history_never_loses_a_link(conn, model, mv):
+    r1 = incremental.link_record(conn, model, make_record("K1", "Ravi", "Shah", date(1972, 3, 3), phone="9111122222"),
+                                 model_version_id=mv)
+    r2 = incremental.link_record(conn, model, make_record("K2", "Ravi", "Shah", date(1972, 3, 3), phone="9111122222",
+                                                          source="HOSP"), model_version_id=mv)
+    incremental.apply_decision(conn, r1["record_id"], r2["record_id"], "different", "tester", model_version_id=mv)
+    total = conn.execute("SELECT count(*) FROM record_entity_link").fetchone()[0]
+    current = conn.execute("SELECT count(*) FROM record_entity_link WHERE is_current").fetchone()[0]
+    assert total == 3 and current == 2                                      # old link kept, marked not current
