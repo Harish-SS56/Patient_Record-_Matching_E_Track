@@ -4,7 +4,7 @@ Each member used AI coding tools for their own parts of the work. Who used what:
 
 * **Harish** used **Claude Code** (Anthropic) for his parts: the PostgreSQL schema and migrations, the LightGBM pipeline, the FastAPI service, the React front end, the optional AI copilot and assistant, evaluation scripts, tests and documentation, and a first draft of the architecture plan, which the three of us read and agreed before building. It was the main tool of the project; the parts the other two members wrote are listed in the README ("Who built what") and in the git history.
 * **Ankith** used **Antigravity** (Google DeepMind coding agent, Gemini) for his parts: fifth-source (`TELEHEALTH`) scaffolding, the `late-batch` incremental runner, the review-queue bridge fix, `DATA.md` post-normalisation SQL metrics, a pre-freeze audit and `docs/evaluation/lessons.md`.
-* **Vidya Sravani** used AI coding tools for hers: the nickname table and the normaliser edge-case tests.
+* **Vidya Sravani** used **Antigravity** AI coding tools for hers: the nickname table and the normaliser edge-case tests.
 
 The team chose the track, agreed the architecture and the build order, set the split rules and the evaluation protocol, and decided what to ship.
 
