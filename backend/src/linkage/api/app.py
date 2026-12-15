@@ -27,7 +27,7 @@ from .schemas import (DecisionIn, EntityMatch, LinkResponse, MatchRequest, Match
 
 RECORD_SQL = """
 SELECT r.record_id, s.code, r.source_record_key, r.given_norm, r.family_norm, r.middle_initial, r.dob, r.sex,
-       r.phone10, r.street_norm, r.city_norm, r.state_norm, r.postal, l.entity_id
+       r.phone10, r.street_norm, r.city_norm, r.state_norm, r.postal, r.external_health_id, l.entity_id
 FROM source_record r
 JOIN source_system s USING (source_system_id)
 LEFT JOIN record_entity_link l ON l.record_id = r.record_id AND l.is_current
@@ -36,7 +36,7 @@ WHERE r.record_id = ANY(%s)"""
 
 def _view(row: tuple) -> RecordView:
     keys = ("record_id", "source_system", "source_record_key", "given_name", "family_name", "middle_initial", "dob",
-            "sex", "phone", "street", "city", "state", "postal", "entity_id")
+            "sex", "phone", "street", "city", "state", "postal", "external_health_id", "entity_id")
     return RecordView(**dict(zip(keys, row)))
 
 
@@ -177,24 +177,29 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
         mv = request.app.state.model_version_id
         low = model.thresholds.get("t_review_low", 0.1)
         high = model.thresholds.get("t_review_high", 0.9)
-        where = ("p.model_version_id = %(mv)s AND p.score >= %(low)s AND p.score < %(high)s AND NOT EXISTS "
+        where = ("((p.needs_review AND (%(mv)s::int IS NULL OR p.model_version_id IS NULL OR p.model_version_id = %(mv)s)) "
+                 "OR (p.model_version_id = %(mv)s AND p.score >= %(low)s AND p.score < %(high)s)) "
+                 "AND NOT EXISTS "
                  "(SELECT 1 FROM review_decision d WHERE d.record_a = p.record_a AND d.record_b = p.record_b)")
         params = {"mv": mv, "low": low, "high": high, "limit": limit, "offset": offset}
         total = conn.execute(f"SELECT count(*) FROM candidate_pair p WHERE {where}", params).fetchone()[0]
         pairs = conn.execute(
-            f"SELECT p.record_a, p.record_b, p.score FROM candidate_pair p WHERE {where} "
-            "ORDER BY abs(p.score - 0.5), p.record_a, p.record_b LIMIT %(limit)s OFFSET %(offset)s", params).fetchall()
-        ids = sorted({i for a, b, _ in pairs for i in (a, b)})
+            f"SELECT p.record_a, p.record_b, p.score, p.review_reason FROM candidate_pair p WHERE {where} "
+            "ORDER BY p.needs_review DESC, abs(p.score - 0.5), p.record_a, p.record_b LIMIT %(limit)s OFFSET %(offset)s",
+            params,
+        ).fetchall()
+        ids = sorted({i for a, b, _, _ in pairs for i in (a, b)})
         views = _views(conn, ids)
         items = []
         if pairs:
             R = F.Records.load(conn, ids=ids)
-            X = F.pair_features(R, [a for a, _, _ in pairs], [b for _, b, _ in pairs], model.stats)
+            X = F.pair_features(R, [a for a, _, _, _ in pairs], [b for _, b, _, _ in pairs], model.stats)
             contrib = model.contributions(X)
-            for (a, b, s), xr, cr in zip(pairs, X, contrib):
+            for (a, b, s, rr), xr, cr in zip(pairs, X, contrib):
                 ea, eb = views[a].entity_id, views[b].entity_id
                 items.append(ReviewItem(record_a=views[a], record_b=views[b], score=round(s, 4),
                                         same_entity=ea is not None and ea == eb,
+                                        review_reason=rr,
                                         reasons=[Reason(**r) for r in top_reasons(model.feature_names, xr, cr, k=6)]))
         return ReviewQueue(total=total, items=items)
 

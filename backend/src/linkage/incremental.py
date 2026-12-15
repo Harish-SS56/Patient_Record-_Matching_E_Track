@@ -39,31 +39,34 @@ def _lock_keys(probe: tuple) -> list[str]:
 
 
 def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "online",
-                model_version_id: int | None = None) -> dict:
+                partition: str | None = None, model_version_id: int | None = None) -> dict:
     thresholds = model.thresholds
     t_link = thresholds["t_link"]
     probe = matcher.probe_row(conn, rec)
     with conn.transaction():
         for key in _lock_keys(probe):
             conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (key,))
-        record_id = insert_record(conn, rec, batch=batch)
+        record_id = insert_record(conn, rec, batch=batch, partition=partition)
         cands = matcher.score_probe(conn, model, rec, exclude=record_id, with_reasons=5)
         groups = [g for g in matcher.group_by_entity(cands) if g["entity_id"] is not None]
         strong = [g for g in groups if g["best_score"] >= t_link]
 
-        action, entity_id, best_score, review = "new_entity", None, None, []
+        action, entity_id, best_score, review, review_reasons = "new_entity", None, None, [], {}
         if strong:
             best = strong[0]
             runner = strong[1] if len(strong) > 1 else None
             if runner is not None and best["best_score"] - runner["best_score"] < MARGIN:
                 action = "review"             # ambiguous between two entities: new entity + human decision
                 review = [g["records"][0] for g in strong[:2]]
+                review_reasons = {c.record_id: "ambiguous_bridge" for c in review}
             else:
                 action, entity_id, best_score = "attached", best["entity_id"], best["best_score"]
                 if runner is not None:        # bridge: queue the other entity for a human merge decision
                     review = [runner["records"][0]]
+                    review_reasons = {runner["records"][0].record_id: "entity_bridge"}
         elif groups and groups[0]["best_score"] >= thresholds.get("t_review_low", t_link):
             review = [groups[0]["records"][0]]   # plausible but below t_link: new entity, ask a human
+            review_reasons = {groups[0]["records"][0].record_id: "score_in_review_band"}
             action = "new_entity_review"
 
         if entity_id is None:
@@ -75,14 +78,29 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
         conn.execute(
             "INSERT INTO link_history (record_id, from_entity_id, to_entity_id, reason, model_version_id) "
             "VALUES (%s, NULL, %s, %s, %s)", (record_id, entity_id, f"incremental:{action}", model_version_id))
-        pairs = [(min(record_id, c.record_id), max(record_id, c.record_id), c.passes, c.score, model_version_id)
-                 for c in cands if c.score >= MIN_PAIR_SCORE]
+        pairs = [
+            (
+                min(record_id, c.record_id),
+                max(record_id, c.record_id),
+                c.passes,
+                c.score,
+                model_version_id,
+                c.record_id in review_reasons,
+                review_reasons.get(c.record_id),
+            )
+            for c in cands
+            if c.score >= MIN_PAIR_SCORE or c.record_id in review_reasons
+        ]
         if pairs:
             conn.cursor().executemany(
-                "INSERT INTO candidate_pair (record_a, record_b, passes, score, model_version_id) "
-                "VALUES (%s, %s, %s, %s, %s) "
+                "INSERT INTO candidate_pair (record_a, record_b, passes, score, model_version_id, needs_review, review_reason) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (record_a, record_b) DO UPDATE SET score = EXCLUDED.score, "
-                "passes = candidate_pair.passes | EXCLUDED.passes, model_version_id = EXCLUDED.model_version_id", pairs)
+                "passes = candidate_pair.passes | EXCLUDED.passes, model_version_id = EXCLUDED.model_version_id, "
+                "needs_review = candidate_pair.needs_review OR EXCLUDED.needs_review, "
+                "review_reason = COALESCE(EXCLUDED.review_reason, candidate_pair.review_reason)",
+                pairs,
+            )
 
     needs_review = bool(review) or (best_score is not None and best_score < thresholds.get("t_review_high", 1.0))
     return {
@@ -107,6 +125,7 @@ def apply_decision(conn, record_a: int, record_b: int, verdict: str, reviewer: s
     with conn.transaction():
         conn.execute("INSERT INTO review_decision (record_a, record_b, verdict, reviewer, note) VALUES (%s, %s, %s, %s, %s)",
                      (a, b, verdict, reviewer, note))
+        conn.execute("UPDATE candidate_pair SET needs_review = false WHERE record_a = %s AND record_b = %s", (a, b))
         ents = dict(conn.execute("SELECT record_id, entity_id FROM record_entity_link WHERE is_current AND record_id = ANY(%s)",
                                  ([a, b],)).fetchall())
         action = "stored"

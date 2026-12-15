@@ -37,7 +37,7 @@ def cmd_ingest(args) -> int:
     data_dir = Path(args.data_dir or config.DATA_DIR)
     partition_of = None
     if args.partitions:
-        parts = truth.load_partitions(data_dir)
+        parts = truth.load_partitions(data_dir, include_kickoff=True)
         partition_of = lambda source, key: parts.get((source, key))   # noqa: E731
     t0 = time.time()
     with _conn() as conn:
@@ -159,6 +159,50 @@ def cmd_openapi(args) -> int:
     return 0
 
 
+def cmd_late_batch(args) -> int:
+    """Ingest and link a late-batch source file incrementally without re-clustering everything."""
+    import json
+
+    from . import batch, config, late_batch, report, training
+
+    data_dir = Path(args.data_dir or config.DATA_DIR)
+    src = args.source
+    file_path = Path(args.file) if args.file else data_dir / "kickoff" / f"{src.lower()}.tsv"
+    records = late_batch.iter_source_file(file_path, src)
+    partition_of = None
+    if args.partitions:
+        from . import truth
+        parts = truth.load_partitions(data_dir, include_kickoff=True)
+        partition_of = lambda s, k: parts.get((s, k))   # noqa: E731
+        if args.partition:
+            records = [r for r in records if partition_of(r.source, r.source_record_key) == args.partition]
+
+    with _conn() as conn:
+        model = training.load_active_model(conn)
+        mv = batch.active_model_version(conn)
+        summary = late_batch.run_late_batch(
+            conn,
+            model,
+            records,
+            batch=args.batch,
+            model_version_id=mv,
+            partition_of=partition_of,
+            limit=args.limit,
+        )
+        out: dict = {k: v for k, v in summary.items() if k != "record_ids"}
+        if args.evaluate:
+            part = args.partition or "dev"
+            out["comparison"] = report.compare_incremental_vs_batch(
+                conn, model, part, final=args.final, include_kickoff=True
+            )
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(json.dumps(out, indent=2))
+    return 0
+
+
 def cmd_serve(args) -> int:
     import uvicorn
 
@@ -184,7 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="label records train/calib/dev/test from data/truth/split.csv (rehearsal runs only)")
     s.set_defaults(func=cmd_ingest)
 
-    s = sub.add_parser("block", help="generate candidate pairs (blocking passes B1-B5)")
+    s = sub.add_parser("block", help="generate candidate pairs (blocking passes B1-B9)")
     s.add_argument("--partition", choices=["train", "calib", "dev", "test"],
                    help="restrict to one rehearsal partition (default: all records)")
     s.set_defaults(func=cmd_block)
@@ -215,6 +259,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("openapi", help="write the OpenAPI document to docs/api/openapi.json (input of the UI client)")
     s.set_defaults(func=cmd_openapi)
+
+    s = sub.add_parser("late-batch", help="incrementally link a late-batch / 5th-source file without full re-clustering")
+    s.add_argument("--source", default="TELEHEALTH", help="registered source code (default: TELEHEALTH)")
+    s.add_argument("--file", help="path to raw source file (default: <DATA_DIR>/kickoff/<source>.tsv)")
+    s.add_argument("--data-dir", help="directory containing kickoff/ and truth/ (default: repo data/)")
+    s.add_argument("--batch", default="late_batch")
+    s.add_argument("--partitions", action="store_true", help="assign rehearsal split labels from truth/split.csv + kickoff_split.csv")
+    s.add_argument("--partition", choices=["train", "calib", "dev", "test"], help="filter late batch to one partition")
+    s.add_argument("--limit", type=int, help="optional max records to link")
+    s.add_argument("--evaluate", action="store_true", help="compare incremental links vs full re-cluster on --partition")
+    s.add_argument("--final", action="store_true", help="required to evaluate on the sealed test partition")
+    s.add_argument("--out", help="optional path to write JSON summary")
+    s.set_defaults(func=cmd_late_batch)
 
     s = sub.add_parser("serve", help="run the API (and the built React app, if frontend/dist exists)")
     s.add_argument("--host", default="127.0.0.1")

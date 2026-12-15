@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SourceCode = Literal["HOSP", "CLINIC", "PHARM", "CLAIMS", "API"]
+SourceCode = Literal["HOSP", "CLINIC", "PHARM", "CLAIMS", "TELEHEALTH", "API"]
 MIN_DOB = date(1900, 1, 1)
 
 
@@ -25,6 +25,7 @@ class RecordIn(BaseModel):
     state: str | None = Field(None, max_length=50)
     postal_code: str | None = Field(None, max_length=12)
     member_id: str | None = Field(None, max_length=40, description="Full or partial insurance member number")
+    external_health_id: str | None = Field(None, max_length=30, description="Optional 14-digit ABHA / external health ID")
     source_system: SourceCode = "API"
     source_record_key: str | None = Field(None, max_length=100, description="Required by POST /v1/records")
 
@@ -69,6 +70,7 @@ class RecordView(BaseModel):
     city: str | None = None
     state: str | None = None
     postal: str | None = None
+    external_health_id: str | None = None
     entity_id: int | None = None
 
 
@@ -125,6 +127,7 @@ class ReviewItem(BaseModel):
     record_b: RecordView
     score: float
     same_entity: bool
+    review_reason: str | None = None
     reasons: list[Reason]
 
 
