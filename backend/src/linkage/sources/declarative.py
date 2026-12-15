@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -22,6 +22,22 @@ from .base import SourceAdapter, blank_to_none, parse_date
 from .clinic import split_address, split_name
 
 DELIMITERS = {",", "|", "\t", ";"}
+
+
+def _check_date_format(fmt: str) -> None:
+    """Reject a date format that cannot write a date and read it back.
+
+    Writing alone is not a test: on Windows an unknown directive such as %Q makes strftime raise, but on Linux it is copied
+    to the output unchanged. strptime rejects it on every platform, and the round trip also catches formats that drop the
+    year, month or day.
+    """
+    sample = date(2001, 2, 3)
+    try:
+        back = datetime.strptime(sample.strftime(fmt), fmt).date()
+    except ValueError as exc:
+        raise ValueError(f"bad date format {fmt!r}") from exc
+    if back != sample:
+        raise ValueError(f"date format {fmt!r} does not keep the year, month and day")
 
 
 class SexValue(BaseModel):
@@ -83,10 +99,7 @@ class SourceSpec(BaseModel):
             raise ValueError("member_keep needs member_column")
         for fmt in (self.dob_format, self.record_date_format):
             if fmt:
-                try:
-                    date(2001, 2, 3).strftime(fmt)
-                except ValueError as exc:
-                    raise ValueError(f"bad date format {fmt!r}") from exc
+                _check_date_format(fmt)
         return self
 
     def columns_used(self) -> list[str]:

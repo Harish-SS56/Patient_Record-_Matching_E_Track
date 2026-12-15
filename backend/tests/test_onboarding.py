@@ -41,6 +41,7 @@ def good_spec(**over) -> SourceSpec:
 @pytest.mark.parametrize("bad", [
     dict(code="lab"), dict(delimiter="::"), dict(name_layout="separate"), dict(full_name_column=None),
     dict(address_column=None), dict(dob_format=None), dict(member_column=None), dict(dob_format="%Q%%"),
+    dict(dob_format="%d.%m"), dict(record_date_format="no directives"),   # unknown directive, no year, no date at all
 ])
 def test_spec_rejects_inconsistent_choices(bad):
     with pytest.raises(ValidationError):
