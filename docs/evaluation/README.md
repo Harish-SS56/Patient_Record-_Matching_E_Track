@@ -1,0 +1,31 @@
+# Evaluation
+
+**Metric.** Pairwise precision, recall and F1 over record pairs: a predicted pair is a true positive when both records are
+in the same predicted entity and the same true entity (`backend/src/linkage/evaluate.py`).
+
+**Splits.** Entity-disjoint: no person appears in two partitions. `train` and `calib` come from the bulk data (80/20 by hash
+of household), `dev` and `test` from `data/truth/split.csv`. Training fits on `train`, early stopping and calibration use
+`calib`, thresholds are chosen on `dev`. `test` is scored once, at the end, with `--final`.
+
+| File | Content |
+|---|---|
+| `results_dev.json`, `error_analysis_dev.md` | headline numbers, blocking recall, error taxonomy, worst mistakes |
+| `ablations.md`, `ablations.json` | model comparison, feature-group ablations, calibration, blocking, clustering |
+| `../data-model/query_plans.md` | EXPLAIN ANALYZE before and after the indexes |
+
+Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage experiments`, `python -m linkage explain`.
+
+**Baselines.** E0 exact match on given name + family name + date of birth; E1 hand-weighted similarity rules with a tuned
+threshold. The model has to beat both on the same partition with the same metric.
+
+## Results: dev and the rehearsal test partition
+
+The test partition was scored once, after the model, thresholds and blocking were fixed (`python -m linkage evaluate --partition test --final`). Changing the model after this point would make the test numbers a tuning set, so they should be regenerated only for a model that has not been tuned against them.
+
+| method | dev F1 | test F1 | test precision | test recall |
+|---|---|---|---|---|
+| E0 exact match | 0.7328 | 0.7271 | 1.0000 | 0.5713 |
+| E1 rules | 0.9637 | 0.9659 | 0.9759 | 0.9561 |
+| Model, connected components | 0.9955 | 0.9955 | 0.9926 | 0.9985 |
+| Model + consistent clustering (shipped) | 0.9982 | 0.9982 | 0.9990 | 0.9974 |
+| blocking recall | 0.9939 | 0.9946 | | |

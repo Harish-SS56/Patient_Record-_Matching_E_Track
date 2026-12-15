@@ -1,0 +1,1032 @@
+{
+  "partition": "dev",
+  "model": "lgbm-1178755e",
+  "thresholds": {
+    "t_link": 0.56,
+    "t_merge": 0.56,
+    "t_review_low": 0.306,
+    "t_review_high": 0.9,
+    "dev_f1": 0.9982092108848835
+  },
+  "records": 20220,
+  "candidate_pairs": 48347,
+  "blocking": {
+    "records": 20220,
+    "true_pairs": 25707,
+    "candidate_pairs": 48347,
+    "recall": 0.9938927140467577,
+    "precision": 0.5284712598506629,
+    "reduction_ratio": 0.9997634849926441,
+    "passes": {
+      "B1": {
+        "pairs": 32966,
+        "recall": 0.8509744427587816,
+        "precision": 0.6635927925741674,
+        "only_this_pass": 32
+      },
+      "B2": {
+        "pairs": 19428,
+        "recall": 0.7518185708172871,
+        "precision": 0.9948013176858143,
+        "only_this_pass": 1
+      },
+      "B3": {
+        "pairs": 25433,
+        "recall": 0.7101178667289065,
+        "precision": 0.7177682538434318,
+        "only_this_pass": 344
+      },
+      "B4": {
+        "pairs": 11119,
+        "recall": 0.3070369938149142,
+        "precision": 0.7098659951434482,
+        "only_this_pass": 56
+      },
+      "B5": {
+        "pairs": 273,
+        "recall": 0.00248959427393317,
+        "precision": 0.23443223443223443,
+        "only_this_pass": 64
+      },
+      "B6": {
+        "pairs": 20965,
+        "recall": 0.7948029719531645,
+        "precision": 0.9745766754113999,
+        "only_this_pass": 322
+      },
+      "B7": {
+        "pairs": 23845,
+        "recall": 0.8613996187808768,
+        "precision": 0.9286642902075907,
+        "only_this_pass": 57
+      },
+      "B8": {
+        "pairs": 849,
+        "recall": 0.031742326992647917,
+        "precision": 0.9611307420494699,
+        "only_this_pass": 221
+      }
+    }
+  },
+  "E0_exact_match": {
+    "precision": 0.9999327414581652,
+    "recall": 0.5783249698525693,
+    "f1": 0.7328157732593962,
+    "tp": 14867,
+    "fp": 1,
+    "fn": 10840,
+    "records": 20220,
+    "pred_groups": 11870,
+    "true_groups": 7754
+  },
+  "E1_rules": {
+    "precision": 0.9749223787914975,
+    "recall": 0.9527366087058,
+    "f1": 0.9637018237620256,
+    "tp": 24492,
+    "fp": 630,
+    "fn": 1215,
+    "records": 20220,
+    "pred_groups": 8149,
+    "true_groups": 7754,
+    "threshold": 0.74
+  },
+  "E2_model_components_only": {
+    "precision": 0.9931087882307394,
+    "recall": 0.9978605049208387,
+    "f1": 0.9954789762694763,
+    "tp": 25652,
+    "fp": 178,
+    "fn": 55,
+    "records": 20220,
+    "pred_groups": 7755,
+    "true_groups": 7754
+  },
+  "E2_model_consistent_clusters": {
+    "precision": 0.9989870261425177,
+    "recall": 0.9974326059050064,
+    "f1": 0.9982092108848835,
+    "tp": 25641,
+    "fp": 26,
+    "fn": 66,
+    "records": 20220,
+    "pred_groups": 7774,
+    "true_groups": 7754,
+    "threshold": 0.56,
+    "components_split": 19,
+    "components_over_25": 0
+  },
+  "pair_level": {
+    "positives": 25550,
+    "predicted_positive": 25560,
+    "true_positive": 25499,
+    "precision": 0.9976134585289514,
+    "recall": 0.9980039138943249
+  },
+  "error_analysis": {
+    "false_positive_pairs": 26,
+    "false_negative_pairs": 66,
+    "true_pairs": 25707,
+    "fp_by_lookalike": {
+      "twin": 22,
+      "jr_sr + same name": 4
+    },
+    "fn_by_cause": {
+      "not proposed by blocking": 40,
+      "scored below threshold": 21,
+      "scored above threshold but split by clustering": 5
+    },
+    "fn_by_noise_tag": [
+      {
+        "tag": "initial_given",
+        "missed_pairs": 30,
+        "share_of_misses": 0.45454545454545453,
+        "miss_rate_when_present": 0.014829461196243203
+      },
+      {
+        "tag": "phone_missing",
+        "missed_pairs": 24,
+        "share_of_misses": 0.36363636363636365,
+        "miss_rate_when_present": 0.004830917874396135
+      },
+      {
+        "tag": "dob_missing",
+        "missed_pairs": 20,
+        "share_of_misses": 0.30303030303030304,
+        "miss_rate_when_present": 0.023228803716608595
+      },
+      {
+        "tag": "dob_year",
+        "missed_pairs": 19,
+        "share_of_misses": 0.2878787878787879,
+        "miss_rate_when_present": 0.03270223752151463
+      },
+      {
+        "tag": "family_typo",
+        "missed_pairs": 19,
+        "share_of_misses": 0.2878787878787879,
+        "miss_rate_when_present": 0.00871559633027523
+      },
+      {
+        "tag": "addr_missing",
+        "missed_pairs": 18,
+        "share_of_misses": 0.2727272727272727,
+        "miss_rate_when_present": 0.00716275368085953
+      },
+      {
+        "tag": "given_typo",
+        "missed_pairs": 16,
+        "share_of_misses": 0.24242424242424243,
+        "miss_rate_when_present": 0.00837257980115123
+      },
+      {
+        "tag": "phone_typo",
+        "missed_pairs": 15,
+        "share_of_misses": 0.22727272727272727,
+        "miss_rate_when_present": 0.014340344168260038
+      },
+      {
+        "tag": "swapped_names",
+        "missed_pairs": 15,
+        "share_of_misses": 0.22727272727272727,
+        "miss_rate_when_present": 0.012701100762066046
+      },
+      {
+        "tag": "old_address",
+        "missed_pairs": 14,
+        "share_of_misses": 0.21212121212121213,
+        "miss_rate_when_present": 0.0029635901778154107
+      },
+      {
+        "tag": "addr_typo",
+        "missed_pairs": 13,
+        "share_of_misses": 0.19696969696969696,
+        "miss_rate_when_present": 0.0066906845084920225
+      },
+      {
+        "tag": "placeholder",
+        "missed_pairs": 12,
+        "share_of_misses": 0.18181818181818182,
+        "miss_rate_when_present": 0.015267175572519083
+      }
+    ],
+    "fn_by_source_pair": {
+      "PHARM / PHARM": 16,
+      "CLINIC / PHARM": 13,
+      "HOSP / PHARM": 12,
+      "CLINIC / HOSP": 9,
+      "CLINIC / CLINIC": 8,
+      "CLAIMS / PHARM": 3,
+      "CLAIMS / HOSP": 3,
+      "CLAIMS / CLINIC": 2
+    },
+    "fp_by_source_pair": {
+      "HOSP / HOSP": 9,
+      "HOSP / PHARM": 8,
+      "CLINIC / PHARM": 4,
+      "CLINIC / CLINIC": 2,
+      "CLINIC / HOSP": 1,
+      "PHARM / PHARM": 1,
+      "CLAIMS / PHARM": 1
+    },
+    "fp_examples": [
+      {
+        "a": {
+          "record_id": 118171,
+          "given": "ridhi",
+          "family": "bhat",
+          "middle": null,
+          "dob": "2025-08-19",
+          "sex": "F",
+          "phone": "9831271684",
+          "street": "flat 177c srivastava marg",
+          "city": "thrissur",
+          "postal": "620917"
+        },
+        "b": {
+          "record_id": 143053,
+          "given": "radhah",
+          "family": "bhat",
+          "middle": null,
+          "dob": "2025-08-19",
+          "sex": "F",
+          "phone": "9831271684",
+          "street": "fllat 177c srivastava marg",
+          "city": "thrissur",
+          "postal": "620917"
+        },
+        "kind": "false positive",
+        "score": 0.9993506493506493,
+        "tags": [
+          "addr_typo",
+          "given_phonetic",
+          "member_typo"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 118171,
+          "given": "ridhi",
+          "family": "bhat",
+          "middle": null,
+          "dob": "2025-08-19",
+          "sex": "F",
+          "phone": "9831271684",
+          "street": "flat 177c srivastava marg",
+          "city": "thrissur",
+          "postal": "620917"
+        },
+        "b": {
+          "record_id": 169006,
+          "given": "bhat",
+          "family": "radha",
+          "middle": null,
+          "dob": "2025-08-19",
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": "620917"
+        },
+        "kind": "false positive",
+        "score": 0.9993506493506493,
+        "tags": [
+          "phone_missing",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 49766,
+          "given": "stacie",
+          "family": "dawson",
+          "middle": null,
+          "dob": "2022-05-12",
+          "sex": "F",
+          "phone": "2403768673",
+          "street": "2530 thomas crossing",
+          "city": "mcculloughberg",
+          "postal": "85314"
+        },
+        "b": {
+          "record_id": 105809,
+          "given": "stacey",
+          "family": "daswon",
+          "middle": null,
+          "dob": "2022-05-12",
+          "sex": "F",
+          "phone": "9402221769",
+          "street": "2530 thomas crossing",
+          "city": "mcculloughberg",
+          "postal": "85314"
+        },
+        "kind": "false positive",
+        "score": 0.9982132221560452,
+        "tags": [
+          "family_typo",
+          "member_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 5253,
+          "given": "mike",
+          "family": "walker",
+          "middle": "K",
+          "dob": "1981-01-28",
+          "sex": null,
+          "phone": null,
+          "street": "3024 haley meadow",
+          "city": "north adam",
+          "postal": "06136"
+        },
+        "b": {
+          "record_id": 128768,
+          "given": "michael",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "kind": "false positive",
+        "score": 0.9951219512195122,
+        "tags": [
+          "gender_missing",
+          "old_address",
+          "phone_typo"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 26954,
+          "given": "mike",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "9377389966",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "b": {
+          "record_id": 128768,
+          "given": "michael",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "kind": "false positive",
+        "score": 0.9951219512195122,
+        "tags": [
+          "old_address"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 11954,
+          "given": "stacey",
+          "family": "dawson",
+          "middle": null,
+          "dob": "2022-12-05",
+          "sex": "F",
+          "phone": "9402221769",
+          "street": "2530 thomas crossing",
+          "city": "mcculloughberg",
+          "postal": "85314"
+        },
+        "b": {
+          "record_id": 49766,
+          "given": "stacie",
+          "family": "dawson",
+          "middle": null,
+          "dob": "2022-05-12",
+          "sex": "F",
+          "phone": "2403768673",
+          "street": "2530 thomas crossing",
+          "city": "mcculloughberg",
+          "postal": "85314"
+        },
+        "kind": "false positive",
+        "score": 0.9846153846153847,
+        "tags": [
+          "dob_swap_dm",
+          "member_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 2088,
+          "given": "mikey",
+          "family": "walker",
+          "middle": "M",
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "b": {
+          "record_id": 26954,
+          "given": "mike",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "9377389966",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "kind": "false positive",
+        "score": 0.9414893617021277,
+        "tags": [
+          "nickname",
+          "old_address"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 8977,
+          "given": "mikey",
+          "family": "walker",
+          "middle": "M",
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": null
+        },
+        "b": {
+          "record_id": 26954,
+          "given": "mike",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "9377389966",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "kind": "false positive",
+        "score": 0.9414893617021277,
+        "tags": [
+          "addr_typo",
+          "nickname",
+          "old_address"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 5253,
+          "given": "mike",
+          "family": "walker",
+          "middle": "K",
+          "dob": "1981-01-28",
+          "sex": null,
+          "phone": null,
+          "street": "3024 haley meadow",
+          "city": "north adam",
+          "postal": "06136"
+        },
+        "b": {
+          "record_id": 21743,
+          "given": "michael",
+          "family": "walker",
+          "middle": null,
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "kind": "false positive",
+        "score": 0.9393939393939394,
+        "tags": [
+          "gender_missing",
+          "old_address",
+          "phone_typo"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 77606,
+          "given": "thomas",
+          "family": "olson",
+          "middle": "J",
+          "dob": "2018-07-21",
+          "sex": "M",
+          "phone": null,
+          "street": "5352 villa passage",
+          "city": "lake tyler",
+          "postal": "72805"
+        },
+        "b": {
+          "record_id": 85670,
+          "given": "tom",
+          "family": "lson",
+          "middle": null,
+          "dob": "2018-07-21",
+          "sex": "M",
+          "phone": "6698053651",
+          "street": "5352 villa passage",
+          "city": "lake tyler",
+          "postal": "72805"
+        },
+        "kind": "false positive",
+        "score": 0.9166666666666666,
+        "tags": [
+          "family_typo",
+          "phone_typo",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 99972,
+          "given": "nicole",
+          "family": "kelly",
+          "middle": null,
+          "dob": "1943-03-24",
+          "sex": "F",
+          "phone": "6526998494",
+          "street": "8171 yates cove",
+          "city": "penaborough",
+          "postal": "53007"
+        },
+        "b": {
+          "record_id": 143629,
+          "given": "nicole",
+          "family": "kelly",
+          "middle": null,
+          "dob": "1982-03-24",
+          "sex": "F",
+          "phone": "8758020920",
+          "street": "8171 yates cove",
+          "city": "penaborough",
+          "postal": "53007"
+        },
+        "kind": "false positive",
+        "score": 0.9166666666666666,
+        "tags": []
+      },
+      {
+        "a": {
+          "record_id": 2088,
+          "given": "mikey",
+          "family": "walker",
+          "middle": "M",
+          "dob": "1981-01-28",
+          "sex": "M",
+          "phone": "5749202715",
+          "street": "8722 flores common",
+          "city": "fowlerhaven",
+          "postal": "16263"
+        },
+        "b": {
+          "record_id": 5253,
+          "given": "mike",
+          "family": "walker",
+          "middle": "K",
+          "dob": "1981-01-28",
+          "sex": null,
+          "phone": null,
+          "street": "3024 haley meadow",
+          "city": "north adam",
+          "postal": "06136"
+        },
+        "kind": "false positive",
+        "score": 0.8901098901098901,
+        "tags": [
+          "gender_missing",
+          "nickname",
+          "old_address",
+          "phone_typo"
+        ]
+      }
+    ],
+    "fn_examples": [
+      {
+        "a": {
+          "record_id": 34572,
+          "given": "c",
+          "family": "sexton",
+          "middle": null,
+          "dob": "1988-07-17",
+          "sex": "M",
+          "phone": "3894657695",
+          "street": "784 michele meadow",
+          "city": "amyview",
+          "postal": "28467"
+        },
+        "b": {
+          "record_id": 72846,
+          "given": "chris",
+          "family": "sxeton",
+          "middle": null,
+          "dob": "1988-07-17",
+          "sex": "M",
+          "phone": null,
+          "street": "784 michele meadow",
+          "city": "amyview",
+          "postal": "28467"
+        },
+        "kind": "false negative",
+        "score": 0.9414893617021277,
+        "tags": [
+          "family_typo",
+          "initial_given",
+          "nickname",
+          "old_phone",
+          "phone_missing",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 62956,
+          "given": "amanda",
+          "family": "hernandze",
+          "middle": "E",
+          "dob": "2023-05-27",
+          "sex": "F",
+          "phone": "6184691648",
+          "street": "3160 nancy parkways",
+          "city": "nicoleville",
+          "postal": "58400"
+        },
+        "b": {
+          "record_id": 137453,
+          "given": "amanda",
+          "family": "hernandez",
+          "middle": null,
+          "dob": null,
+          "sex": "F",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.8901098901098901,
+        "tags": [
+          "addr_missing",
+          "family_typo",
+          "phone_missing",
+          "placeholder"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 26423,
+          "given": "chandran",
+          "family": "roy",
+          "middle": null,
+          "dob": "1969-09-17",
+          "sex": "M",
+          "phone": "9560138611",
+          "street": "h no 160 2 dixit marg",
+          "city": "gaya",
+          "postal": "337774"
+        },
+        "b": {
+          "record_id": 176200,
+          "given": "roy",
+          "family": "chandran",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": "337774"
+        },
+        "kind": "false negative",
+        "score": 0.8901098901098901,
+        "tags": [
+          "dob_missing",
+          "phone_missing",
+          "swapped_names"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 119061,
+          "given": "a",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-06-08",
+          "sex": "M",
+          "phone": "6371909084",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "b": {
+          "record_id": 157953,
+          "given": "anay",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-06-08",
+          "sex": "M",
+          "phone": "6994058646",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.6153846153846154,
+        "tags": [
+          "addr_missing",
+          "dob_swap_dm",
+          "initial_given",
+          "member_missing",
+          "old_phone"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 34572,
+          "given": "c",
+          "family": "sexton",
+          "middle": null,
+          "dob": "1988-07-17",
+          "sex": "M",
+          "phone": "3894657695",
+          "street": "784 michele meadow",
+          "city": "amyview",
+          "postal": "28467"
+        },
+        "b": {
+          "record_id": 197465,
+          "given": "chris",
+          "family": "sexton",
+          "middle": null,
+          "dob": "1988-07-17",
+          "sex": "M",
+          "phone": "6878407381",
+          "street": null,
+          "city": null,
+          "postal": "28467"
+        },
+        "kind": "false negative",
+        "score": 0.6100799283418951,
+        "tags": [
+          "initial_given",
+          "old_phone",
+          "short_form"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 50759,
+          "given": "anay",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-08-06",
+          "sex": "M",
+          "phone": "6994058646",
+          "street": "h no 200 77 bhasin zila",
+          "city": "akola",
+          "postal": "233721"
+        },
+        "b": {
+          "record_id": 119061,
+          "given": "a",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-06-08",
+          "sex": "M",
+          "phone": "6371909084",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "addr_missing",
+          "dob_swap_dm",
+          "initial_given",
+          "member_missing",
+          "old_phone"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 143112,
+          "given": "neel",
+          "family": "halder",
+          "middle": null,
+          "dob": "1959-10-02",
+          "sex": "M",
+          "phone": null,
+          "street": "108 bahl cir",
+          "city": "tiruppur",
+          "postal": "645684"
+        },
+        "b": {
+          "record_id": 159414,
+          "given": "neel",
+          "family": "halder",
+          "middle": null,
+          "dob": "1995-10-02",
+          "sex": "M",
+          "phone": null,
+          "street": "197 fhhabra",
+          "city": "khammam",
+          "postal": "514791"
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "addr_typo",
+          "dob_year",
+          "old_address"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 83643,
+          "given": "david",
+          "family": "bhat",
+          "middle": null,
+          "dob": "1999-06-01",
+          "sex": "M",
+          "phone": "9872323021",
+          "street": "7 savant marg",
+          "city": "ballia",
+          "postal": "355325"
+        },
+        "b": {
+          "record_id": 164219,
+          "given": "david",
+          "family": "bhatt",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "addr_missing",
+          "dob_missing",
+          "family_typo",
+          "old_address",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 110811,
+          "given": "david",
+          "family": "bhatt",
+          "middle": null,
+          "dob": "1999-06-01",
+          "sex": "M",
+          "phone": "9872323021",
+          "street": "h no 25 11 keer cir",
+          "city": "rajpur sonarpur",
+          "postal": "623792"
+        },
+        "b": {
+          "record_id": 164219,
+          "given": "david",
+          "family": "bhatt",
+          "middle": null,
+          "dob": null,
+          "sex": "M",
+          "phone": null,
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "addr_missing",
+          "dob_missing",
+          "family_typo",
+          "old_address",
+          "phone_missing"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 116794,
+          "given": "ira",
+          "family": "bhasin",
+          "middle": null,
+          "dob": "1989-12-07",
+          "sex": "F",
+          "phone": "6213355863",
+          "street": "h no 124 43 raju marg",
+          "city": "tirupati",
+          "postal": "530334"
+        },
+        "b": {
+          "record_id": 134882,
+          "given": "ria",
+          "family": "bhasin",
+          "middle": null,
+          "dob": "1989-12-07",
+          "sex": "F",
+          "phone": "6213355863",
+          "street": "h no 124 43 raju marg",
+          "city": "tirupati",
+          "postal": "530334"
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "given_typo"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 125377,
+          "given": "madison",
+          "family": "james",
+          "middle": null,
+          "dob": "1996-01-14",
+          "sex": "F",
+          "phone": "7039431815",
+          "street": "9923 kimberly circles",
+          "city": "new jill",
+          "postal": "06063"
+        },
+        "b": {
+          "record_id": 128648,
+          "given": "maddy",
+          "family": "ajmes",
+          "middle": null,
+          "dob": "1996-01-14",
+          "sex": "F",
+          "phone": "7039431815",
+          "street": "9923 kimberly circles",
+          "city": "new jill",
+          "postal": "06063"
+        },
+        "kind": "false negative",
+        "score": 0.4878048780487805,
+        "tags": [
+          "family_typo",
+          "nickname"
+        ]
+      },
+      {
+        "a": {
+          "record_id": 63234,
+          "given": "anay",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-08-06",
+          "sex": "M",
+          "phone": "6994058646",
+          "street": "h no 200 77 bhasin zia",
+          "city": "akola",
+          "postal": "233721"
+        },
+        "b": {
+          "record_id": 119061,
+          "given": "a",
+          "family": "dugar",
+          "middle": null,
+          "dob": "2010-06-08",
+          "sex": "M",
+          "phone": "6371909084",
+          "street": null,
+          "city": null,
+          "postal": null
+        },
+        "kind": "false negative",
+        "score": 0.45454545454545453,
+        "tags": [
+          "addr_missing",
+          "addr_typo",
+          "dob_swap_dm",
+          "initial_given",
+          "member_missing",
+          "old_phone"
+        ]
+      }
+    ]
+  }
+}
