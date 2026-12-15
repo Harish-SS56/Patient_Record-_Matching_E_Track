@@ -128,3 +128,24 @@ def test_a_record_with_only_a_name_is_never_attached_or_called_a_match(conn, mod
 ])
 def test_decide_caps_a_sparse_probe_at_review(model, score, sparse, expected):
     assert matcher.decide(score, model.thresholds, sparse=sparse) == expected
+
+
+def test_review_queue_breaks_ties_between_equal_calibrated_scores_by_the_raw_score(conn, mv):
+    """The calibrated score is a step function, so equal scores are common; the one nearest the boundary comes first."""
+    from linkage import review
+    thresholds = {"t_review_low": 0.1, "t_review_high": 0.9}
+    ids = [insert_record(conn, make_record(f"Q{k}", "Sam", f"Tester{k}", date(1990, 1, 1 + k)), batch="t") for k in range(5)]
+    # (pair, calibrated score, raw score): two pairs tied at 0.488 (below the boundary), two tied at 0.612 (above), one untied
+    rows = [((ids[0], ids[1]), 0.488, 0.30), ((ids[0], ids[2]), 0.488, 0.45), ((ids[0], ids[3]), 0.612, 0.70),
+            ((ids[0], ids[4]), 0.612, 0.55), ((ids[1], ids[2]), 0.488, None)]
+    for (a, b), s, r in rows:
+        conn.execute("INSERT INTO candidate_pair (record_a, record_b, passes, score, raw_score, model_version_id) "
+                     "VALUES (%s, %s, 1, %s, %s, %s)", (min(a, b), max(a, b), s, r, mv))
+    total, pairs = review.queue_pairs(conn, mv, thresholds, limit=10)
+    order = [(a, b) for a, b, _s, _why in pairs]
+    key = lambda x, y: (min(x, y), max(x, y))
+    # 0.488 is nearer 0.5 than 0.612; within 0.488 the higher raw score first, a missing raw score last
+    assert order[:3] == [key(ids[0], ids[2]), key(ids[0], ids[1]), key(ids[1], ids[2])]
+    # within 0.612 the lower raw score (nearer the boundary) first
+    assert order[3:] == [key(ids[0], ids[4]), key(ids[0], ids[3])]
+    assert total == 5

@@ -21,6 +21,7 @@ class BatchRun:
     scores: np.ndarray
     result: ClusterResult
     model_version_id: int | None
+    raw: np.ndarray | None = None   # uncalibrated model score, stored to break ties between equal calibrated scores
 
 
 def review_constraints(conn: psycopg.Connection) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
@@ -41,12 +42,13 @@ def active_model_version(conn: psycopg.Connection) -> int | None:
 def score_and_cluster(conn: psycopg.Connection, model: PairModel, partition: str | None, *, log=print,
                       t_link: float | None = None, use_review: bool = True) -> BatchRun:
     frame = build_frame(conn, partition, model.stats, log=log)
-    scores = model.score(frame.X)
+    raw = model.raw(frame.X)
+    scores = model.calibrate(raw)
     must, cannot = review_constraints(conn) if use_review else ([], [])
     result = cluster_frame(frame, scores, t_link if t_link is not None else model.thresholds["t_link"],
                            model.score, model.stats, t_merge=model.thresholds.get("t_merge") if t_link is None else None,
                            must_link=must, cannot_link=cannot)
-    return BatchRun(frame, scores, result, active_model_version(conn))
+    return BatchRun(frame, scores, result, active_model_version(conn), raw)
 
 
 def write_run(conn: psycopg.Connection, run: BatchRun, *, log=print) -> dict:
@@ -68,11 +70,12 @@ def write_run(conn: psycopg.Connection, run: BatchRun, *, log=print) -> dict:
 
     with conn.transaction():
         with conn.cursor() as cur:
-            cur.execute("CREATE TEMP TABLE _scores (record_a bigint, record_b bigint, score real) ON COMMIT DROP")
+            cur.execute("CREATE TEMP TABLE _scores (record_a bigint, record_b bigint, score real, raw real) ON COMMIT DROP")
             with cur.copy("COPY _scores FROM STDIN") as copy:
-                for a, b, s in zip(frame.a.tolist(), frame.b.tolist(), run.scores.tolist()):
-                    copy.write_row((a, b, s))
-            cur.execute("UPDATE candidate_pair p SET score = t.score, model_version_id = %s "
+                raws = run.raw.tolist() if run.raw is not None else [None] * len(frame)
+                for a, b, s, r in zip(frame.a.tolist(), frame.b.tolist(), run.scores.tolist(), raws):
+                    copy.write_row((a, b, s, r))
+            cur.execute("UPDATE candidate_pair p SET score = t.score, raw_score = t.raw, model_version_id = %s "
                         "FROM _scores t WHERE p.record_a = t.record_a AND p.record_b = t.record_b", (mv,))
             cur.execute("UPDATE record_entity_link SET is_current = false WHERE is_current AND record_id = ANY(%s)", (ids,))
             seq = cur.execute("SELECT pg_get_serial_sequence('entity', 'entity_id')").fetchone()[0]

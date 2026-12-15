@@ -90,6 +90,7 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
                 max(record_id, c.record_id),
                 c.passes,
                 c.score,
+                c.raw,
                 model_version_id,
                 c.record_id in review_reasons,
                 review_reasons.get(c.record_id),
@@ -99,9 +100,9 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
         ]
         if pairs:
             conn.cursor().executemany(
-                "INSERT INTO candidate_pair (record_a, record_b, passes, score, model_version_id, needs_review, review_reason) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s) "
-                "ON CONFLICT (record_a, record_b) DO UPDATE SET score = EXCLUDED.score, "
+                "INSERT INTO candidate_pair (record_a, record_b, passes, score, raw_score, model_version_id, needs_review, review_reason) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
+                "ON CONFLICT (record_a, record_b) DO UPDATE SET score = EXCLUDED.score, raw_score = EXCLUDED.raw_score, "
                 "passes = candidate_pair.passes | EXCLUDED.passes, model_version_id = EXCLUDED.model_version_id, "
                 "needs_review = candidate_pair.needs_review OR EXCLUDED.needs_review, "
                 "review_reason = COALESCE(EXCLUDED.review_reason, candidate_pair.review_reason)",

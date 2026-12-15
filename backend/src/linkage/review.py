@@ -12,6 +12,11 @@ _WHERE = ("((p.needs_review AND (%(mv)s::int IS NULL OR p.model_version_id IS NU
           "OR (p.model_version_id = %(mv)s AND p.score >= %(low)s AND p.score < %(high)s)) "
           "AND NOT EXISTS (SELECT 1 FROM review_decision d WHERE d.record_a = p.record_a AND d.record_b = p.record_b)")
 
+# The calibrated score is a step function, so many pairs share exactly the same value. Among equals, the pair whose raw
+# model score is nearest the decision boundary (the highest below 0.5, the lowest above it) is the more uncertain one.
+# Pairs written before the raw score was stored (NULL) go last.
+_TIE_BREAK = "(CASE WHEN p.score < 0.5 THEN -p.raw_score ELSE p.raw_score END) NULLS LAST"
+
 
 def queue_pairs(conn: psycopg.Connection, model_version_id: int | None, thresholds: dict, limit: int = 20,
                 offset: int = 0) -> tuple[int, list[tuple[int, int, float, str | None]]]:
@@ -21,6 +26,6 @@ def queue_pairs(conn: psycopg.Connection, model_version_id: int | None, threshol
     total = conn.execute(f"SELECT count(*) FROM candidate_pair p WHERE {_WHERE}", params).fetchone()[0]
     rows = conn.execute(
         f"SELECT p.record_a, p.record_b, p.score, p.review_reason FROM candidate_pair p WHERE {_WHERE} "
-        "ORDER BY p.needs_review DESC, abs(p.score - 0.5), p.record_a, p.record_b LIMIT %(limit)s OFFSET %(offset)s",
+        f"ORDER BY p.needs_review DESC, abs(p.score - 0.5), {_TIE_BREAK}, p.record_a, p.record_b LIMIT %(limit)s OFFSET %(offset)s",
         params).fetchall()
     return total, [(a, b, float(s), why) for a, b, s, why in rows]
