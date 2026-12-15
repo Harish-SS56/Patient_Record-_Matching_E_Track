@@ -25,12 +25,22 @@ from .evaluate import pairwise_prf
 from .model import PairModel
 from .pipeline import build_frame, cluster_frame
 
-VARIANTS = [   # name, language model, shown the model score, reasoning effort, pairs (None = whole band)
-    {"name": "haiku_blind", "llm": "claude-haiku-5-5", "informed": False, "effort": "low", "sample": None},
-    {"name": "haiku_informed", "llm": "claude-haiku-5-5", "informed": True, "effort": "low", "sample": None},
-    {"name": "opus_blind", "llm": "claude-opus-5-5", "informed": False, "effort": "medium", "sample": None},
-    {"name": "opus_informed", "llm": "claude-opus-5-5", "informed": True, "effort": "medium", "sample": None},
-]
+# name, language model, shown the model score, reasoning effort, pairs (None = whole band). One set per provider: a Groq
+# run measures Groq's models, and writes its own report next to the Anthropic one instead of replacing it.
+VARIANTS_BY_PROVIDER = {
+    "anthropic": [
+        {"name": "haiku_blind", "llm": "claude-haiku-5-5", "informed": False, "effort": "low", "sample": None},
+        {"name": "haiku_informed", "llm": "claude-haiku-5-5", "informed": True, "effort": "low", "sample": None},
+        {"name": "opus_blind", "llm": "claude-opus-5-5", "informed": False, "effort": "medium", "sample": None},
+        {"name": "opus_informed", "llm": "claude-opus-5-5", "informed": True, "effort": "medium", "sample": None},
+    ],
+    "groq": [
+        {"name": "gptoss120_blind", "llm": "openai/gpt-oss-120b", "informed": False, "effort": "medium", "sample": None},
+        {"name": "gptoss120_informed", "llm": "openai/gpt-oss-120b", "informed": True, "effort": "medium", "sample": None},
+        {"name": "gptoss20_blind", "llm": "openai/gpt-oss-20b", "informed": False, "effort": "medium", "sample": None},
+    ],
+}
+VARIANTS = VARIANTS_BY_PROVIDER[config.llm_provider()]
 
 
 def _ask(url: str, model: PairModel, variant: dict, a: int, b: int) -> dict:
@@ -151,6 +161,7 @@ def to_markdown(res: dict) -> str:
          f"{m['pairs']} | {res['model_only_best_cutoff_in_hindsight']['accuracy']:.1%} (optimistic) | - | - |"]
     names = {"haiku_blind": "Haiku 5.5, blind", "haiku_informed": "Haiku 5.5, informed", "opus_blind": "Opus 5.5, blind",
              "opus_informed": "Opus 5.5, informed"}
+    names = {k: names.get(k) or f"{v['llm']}, {'informed' if v['informed'] else 'blind'}" for k, v in res["variants"].items()}
     for k, v in res["variants"].items():
         L.append(f"| {names[k]}{' (sample)' if v['pairs'] < res['pairs_in_band'] else ''} | {v['pairs']} | {v['answered']} | "
                  f"{v['accuracy_when_answered']:.1%} [{v['accuracy_ci'][0]:.1%}, {v['accuracy_ci'][1]:.1%}] | {v['high_confidence']} | "
@@ -176,15 +187,18 @@ def to_markdown(res: dict) -> str:
               "opus_informed_all_answers": "Opus informed, every answer",
               "opus_informed_high_confidence_only": "Opus informed, high-confidence answers only"}
     for k, v in res["f1_if_applied_automatically"].items():
+        base, _, kind = k.rpartition("_all_answers") if k.endswith("_all_answers") else k.rpartition("_high_confidence_only")
+        labels.setdefault(k, f"{names.get(base, base)}, " + ("every answer" if k.endswith("_all_answers") else "high-confidence answers only"))
         L.append(f"| {labels[k]} | {v['precision']:.4f} | {v['recall']:.4f} | {v['f1']:.4f} |")
     e = res["errors_by_region"]
     L += ["", f"Review cannot fix everything: {e['true_pairs_scored_below_band']} truly matching pairs score below the band and "
           f"{e['false_pairs_scored_above_band']} non-matching pairs score above it, where nobody looks.", "",
-          "Reproduce: `python -m linkage assistant-eval` (needs `ANTHROPIC_API_KEY`; results are cached in the database, so a re-run is free)."]
+          "Reproduce: `python -m linkage assistant-eval` (needs the provider's API key; results are cached in the database, so a re-run only asks about pairs that are still missing)."]
     return "\n".join(L) + "\n"
 
 
 def write(res: dict) -> None:
     out = config.DOCS_DIR / "evaluation"
-    (out / "llm_adjudication.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
-    (out / "llm_adjudication.md").write_text(to_markdown(res), encoding="utf-8")
+    suffix = "" if config.llm_provider() == "anthropic" else f"_{config.llm_provider()}"
+    (out / f"llm_adjudication{suffix}.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    (out / f"llm_adjudication{suffix}.md").write_text(to_markdown(res), encoding="utf-8")
