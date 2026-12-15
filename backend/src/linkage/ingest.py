@@ -13,7 +13,7 @@ from .sources import ADAPTERS
 
 COLUMNS = ("source_system_id, source_record_key, ingest_batch, partition, record_date, given_norm, given_canon, "
            "family_norm, middle_initial, dob, sex, phone10, street_norm, city_norm, state_norm, postal, "
-           "member_prefix, member_suffix, raw")
+           "member_prefix, member_suffix, external_health_id, raw")
 
 
 def source_ids(conn: psycopg.Connection) -> dict[str, int]:
@@ -23,7 +23,7 @@ def source_ids(conn: psycopg.Connection) -> dict[str, int]:
 def _row(rec: NormalisedRecord, sid: int, batch: str, partition: str | None) -> tuple:
     return (sid, rec.source_record_key, batch, partition, rec.record_date, rec.given, rec.given_canon, rec.family,
             rec.middle_initial, rec.dob, rec.sex, rec.phone10, rec.street, rec.city, rec.state, rec.postal,
-            rec.member_prefix, rec.member_suffix, json.dumps(rec.raw, default=str))
+            rec.member_prefix, rec.member_suffix, rec.external_health_id, json.dumps(rec.raw, default=str))
 
 
 BUILTIN = ("HOSP", "CLINIC", "PHARM", "CLAIMS")

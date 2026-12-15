@@ -42,6 +42,7 @@ class NormalisedRecord:
     postal: str | None = None
     member_prefix: str | None = None
     member_suffix: str | None = None
+    external_health_id: str | None = None
     raw: dict = field(default_factory=dict)
 
 
@@ -139,6 +140,14 @@ def clean_member_fragment(value, min_len: int = 3) -> str | None:
     return s if len(s) >= min_len else None
 
 
+def clean_external_health_id(value) -> str | None:
+    """Normalise 14-digit ABHA / external health IDs; reject invalid lengths or repeated digits."""
+    if value is None:
+        return None
+    digits = _DIGITS.sub("", str(value))
+    return digits if len(digits) == 14 and len(set(digits)) > 1 else None
+
+
 def normalise(staged: dict, source: str) -> NormalisedRecord:
     """`staged` holds the fields an adapter extracted (strings, plus parsed dates)."""
     given = clean_name(staged.get("given"))
@@ -160,6 +169,7 @@ def normalise(staged: dict, source: str) -> NormalisedRecord:
         postal=clean_postal(staged.get("postal")),
         member_prefix=clean_member_fragment(staged.get("member_prefix")),
         member_suffix=clean_member_fragment(staged.get("member_suffix")),
+        external_health_id=clean_external_health_id(staged.get("external_health_id")),
         raw=staged.get("raw", {}),
     )
     return rec
@@ -179,6 +189,8 @@ def normalise_input(fields: dict, source: str = "API", key: str = "-") -> Normal
         "middle": fields.get("middle_name"), "dob": fields.get("dob"), "sex": fields.get("sex"),
         "phone": fields.get("phone"), "street": fields.get("address_line1"), "city": fields.get("city"),
         "state": fields.get("state"), "postal": fields.get("postal_code"),
-        "member_prefix": prefix, "member_suffix": suffix, "record_date": fields.get("record_date"),
+        "member_prefix": prefix, "member_suffix": suffix,
+        "external_health_id": fields.get("external_health_id"),
+        "record_date": fields.get("record_date"),
         "raw": fields.get("raw", {}),
     }, source)

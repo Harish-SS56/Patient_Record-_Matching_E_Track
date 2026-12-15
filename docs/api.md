@@ -11,7 +11,7 @@ The OpenAPI document is served at `/openapi.json` (interactive docs at `/docs`) 
 | `POST /v1/records` | store a record and link it to an entity (incremental linking; no full re-run). 201 on success, 409 if `(source_system, source_record_key)` exists, 422 on invalid values |
 | `GET /v1/records/{id}` | one stored record and its current entity |
 | `GET /v1/entities/{id}` | all records of an entity with the link history; a merged-away entity resolves to its survivor |
-| `GET /v1/review/queue` | undecided pairs inside the review band, most uncertain first, with reasons |
+| `GET /v1/review/queue` | undecided pairs: first those the incremental linker flagged (`review_reason`: `ambiguous_bridge`, `entity_bridge` or `score_in_review_band`, even when the score is above the band), then the pairs inside the review band, most uncertain first, each with the model's reasons |
 | `POST /v1/review/decisions` | store a verdict; entities are merged or split in the same transaction |
 | `GET /v1/metrics` | model metrics, the dev evaluation report (error analysis without the example lists), the robustness study and the AI copilot experiment |
 | `GET /v1/stats` | counts per source, completeness, entities, review progress |

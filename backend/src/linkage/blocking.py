@@ -20,7 +20,7 @@ import time
 
 import psycopg
 
-PASS_BITS = {"B1": 1, "B2": 2, "B3": 4, "B4": 8, "B5": 16, "B6": 32, "B7": 64, "B8": 128}
+PASS_BITS = {"B1": 1, "B2": 2, "B3": 4, "B4": 8, "B5": 16, "B6": 32, "B7": 64, "B8": 128, "B9": 256}
 
 _PART = "(%(p)s::text IS NULL OR (a.partition = %(p)s AND b.partition = %(p)s))"
 _UPSERT = ("ON CONFLICT (record_a, record_b) DO UPDATE "
@@ -77,6 +77,12 @@ PASS_SQL = {
                             AND (a.dob IS NULL OR b.dob IS NULL OR a.birth_md = b.birth_md
                                  OR a.birth_year = b.birth_year)
         WHERE {_PART} {_UPSERT}""",
+    "B9": f"""
+        INSERT INTO candidate_pair (record_a, record_b, passes)
+        SELECT a.record_id, b.record_id, {PASS_BITS['B9']}
+        FROM source_record a
+        JOIN source_record b ON a.external_health_id = b.external_health_id AND a.record_id < b.record_id
+        WHERE a.external_health_id IS NOT NULL AND {_PART} {_UPSERT}""",
 }
 
 TRIGRAM_SQL = f"""
@@ -114,7 +120,7 @@ def generate_candidates(
     conn: psycopg.Connection,
     partition: str | None = None,
     *,
-    passes: tuple[str, ...] = ("B1", "B2", "B3", "B4", "B6", "B7", "B8", "B5"),
+    passes: tuple[str, ...] = ("B1", "B2", "B3", "B4", "B6", "B7", "B8", "B9", "B5"),
     trigram_similarity: float = 0.5,
     trigram_k: int = 20,
     log=print,

@@ -80,3 +80,52 @@ def test_decision_on_missing_record_is_404(client):
 def test_review_queue_shape(client):
     q = client.get("/v1/review/queue?limit=5").json()
     assert set(q) == {"total", "items"}
+
+
+def test_telehealth_extra_field_and_high_score_bridge_in_review_queue(client, conn):
+    a = client.post("/v1/records", json={
+        **BODY,
+        "source_system": "TELEHEALTH",
+        "source_record_key": "TH-A",
+        "external_health_id": "91-1234-5678-9012",
+    })
+    assert a.status_code == 201
+    ra = a.json()["record_id"]
+    rec_view = client.get(f"/v1/records/{ra}").json()
+    assert rec_view["source_system"] == "TELEHEALTH"
+    assert rec_view["external_health_id"] == "91123456789012"
+
+    # Second distinct entity; force a high-score flagged bridge (>= t_review_high) into candidate_pair
+    b = client.post("/v1/records", json={
+        **BODY,
+        "given_name": "Rajesh",
+        "family_name": "Kumaar",
+        "dob": None,
+        "phone": None,
+        "address_line1": "99 Other Street",
+        "postal_code": "411002",
+        "source_record_key": "TH-B",
+    }).json()
+    lo, hi = min(ra, b["record_id"]), max(ra, b["record_id"])
+    mv_id = conn.execute("SELECT model_version_id FROM model_version WHERE is_active").fetchone()[0]
+    conn.execute(
+        "INSERT INTO candidate_pair (record_a, record_b, passes, score, model_version_id, needs_review, review_reason) "
+        "VALUES (%s, %s, 1, 0.96, %s, true, 'ambiguous_bridge') "
+        "ON CONFLICT (record_a, record_b) DO UPDATE SET score = 0.96, needs_review = true, review_reason = 'ambiguous_bridge'",
+        (lo, hi, mv_id),
+    )
+
+    q = client.get("/v1/review/queue?limit=10").json()
+    assert q["total"] >= 1 and q["items"]
+    item = q["items"][0]
+    assert item["score"] >= 0.90
+    assert item["review_reason"] == "ambiguous_bridge"
+    assert item["reasons"], "flagged review items include plain-language reasons"
+
+    # Resolving the pair removes it from the queue
+    res = client.post("/v1/review/decisions", json={
+        "record_a": lo, "record_b": hi, "verdict": "different", "reviewer": "tester",
+    })
+    assert res.status_code == 200
+    q_after = client.get("/v1/review/queue?limit=10").json()
+    assert q_after["total"] == 0

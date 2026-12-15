@@ -77,6 +77,29 @@ def test_link_history_never_loses_a_link(conn, model, mv):
     assert total == 3 and current == 2                                      # old link kept, marked not current
 
 
+def test_late_batch_runner_handles_fifth_source_tsv(conn, model, mv, tmp_path):
+    from linkage import late_batch
+
+    incremental.link_record(
+        conn,
+        model,
+        make_record("BASE-1", "Asha", "Rao", date(1991, 3, 2), phone="9876543210",
+                    street="14 MG Road", city="Bengaluru", postal="560001"),
+        model_version_id=mv,
+    )
+    tsv = tmp_path / "telehealth.tsv"
+    tsv.write_text(
+        "portal_visit_id\tfull_name\tdob_dmy\tgender\tphone\tstreet_addr\tcity\tstate\tpin_zip\tmember_ref\tabha_id\tsubmitted_at\n"
+        "TH-1\tAsha M Rao\t02.03.1991\tF\t+91 98765 43210\t14 MG Rd\tBengaluru\tKarnataka\t560001\t78WXYZ\t91-1234-5678-9012\t2026-12-01\n"
+        "TH-2\tKiran Verma\t15.08.1984\tM\t9988776655\t22 Park St\tKolkata\tWB\t700001\t11ABCD\t91-9988-7766-5544\t2026-12-01\n",
+        encoding="utf-8",
+    )
+    recs = late_batch.iter_source_file(tsv, "TELEHEALTH")
+    summary = late_batch.run_late_batch(conn, model, recs, batch="kickoff_test", model_version_id=mv)
+    assert summary["records"] == 2
+    assert summary["actions"].get("attached") == 1 and summary["actions"].get("new_entity") == 1
+
+
 def test_a_fresh_database_registers_the_shipped_artifact(conn, model):
     """No train step needed: the committed model is registered and activated on first use."""
     assert conn.execute("SELECT count(*) FROM model_version").fetchone()[0] == 0

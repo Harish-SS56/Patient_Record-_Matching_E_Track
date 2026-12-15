@@ -1075,6 +1075,19 @@
             "title": "Member Id",
             "description": "Full or partial insurance member number"
           },
+          "external_health_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Health Id",
+            "description": "Optional 14-digit ABHA / external health ID"
+          },
           "source_system": {
             "type": "string",
             "enum": [
@@ -1082,6 +1095,7 @@
               "CLINIC",
               "PHARM",
               "CLAIMS",
+              "TELEHEALTH",
               "API"
             ],
             "title": "Source System",
@@ -1276,6 +1290,17 @@
             ],
             "title": "Postal"
           },
+          "external_health_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Health Id"
+          },
           "entity_id": {
             "anyOf": [
               {
@@ -1311,6 +1336,17 @@
           "same_entity": {
             "type": "boolean",
             "title": "Same Entity"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
           },
           "reasons": {
             "items": {

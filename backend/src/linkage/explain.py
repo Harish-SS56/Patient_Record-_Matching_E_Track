@@ -14,16 +14,17 @@ from .ingest import source_ids  # noqa: F401  (kept so the module fails early if
 from .normalize import NormalisedRecord
 
 SECONDARY_INDEXES = ("source_record_b1", "source_record_b2", "source_record_b3", "source_record_b4", "source_record_b6",
-                     "source_record_b7", "source_record_name_trgm")
+                     "source_record_b7", "source_record_name_trgm", "source_record_external_health_id")
 
 
 def _probe_records(conn: psycopg.Connection, n: int = 3) -> list[NormalisedRecord]:
     rows = conn.execute(
-        "SELECT given_norm, given_canon, family_norm, dob, phone10, member_suffix FROM source_record "
+        "SELECT given_norm, given_canon, family_norm, dob, phone10, member_suffix, external_health_id FROM source_record "
         "WHERE dob IS NOT NULL AND phone10 IS NOT NULL AND family_norm IS NOT NULL AND member_suffix IS NOT NULL "
         "ORDER BY md5(record_id::text) LIMIT %s", (n,)).fetchall()
     return [NormalisedRecord(source="API", source_record_key=f"probe{i}", given=g, given_canon=gc, family=f, dob=d,
-                             phone10=p, member_suffix=ms) for i, (g, gc, f, d, p, ms) in enumerate(rows)]
+                             phone10=p, member_suffix=ms, external_health_id=ehid)
+            for i, (g, gc, f, d, p, ms, ehid) in enumerate(rows)]
 
 
 def _explain(conn: psycopg.Connection, rec: NormalisedRecord) -> tuple[float, str]:
@@ -78,9 +79,11 @@ def run(conn: psycopg.Connection, *, log=print) -> str:
     for k, rec, w_ms, w_plan, wo_ms, wo_plan in results:
         lines.append(f"| {k} | {wo_ms:.1f} ms ({_scan_summary(wo_plan)}) | {w_ms:.2f} ms | {wo_ms / w_ms:.0f}x | "
                      f"{_scan_summary(w_plan)} |")
-    lines += ["", "Each pass was designed around one index (see `backend/db/migrations/0002_blocking_indexes.sql`): "
+    lines += ["", "Each pass was designed around one index (see `backend/db/migrations/0002_blocking_indexes.sql` "
+              "and `0005_kickoff_source_and_index.sql`): "
               "B1 `(family_dm, birth_year)`, B2 `(given_dm, dob)`, B3 `(phone10)`, B4 `(member_suffix4)`, "
-              "B6/B8 `(family_dm, given_dm)`, B7 `(dob, given_initial)`, B5 trigram GIN on `name_key`.", ""]
+              "B6/B8 `(family_dm, given_dm)`, B7 `(dob, given_initial)`, B9 `(external_health_id)`, "
+              "B5 trigram GIN on `name_key`.", ""]
     k, rec, w_ms, w_plan, wo_ms, wo_plan = results[0]
     lines += [f"## Probe {k}: with indexes ({w_ms:.2f} ms)", "", "```", w_plan, "```", "",
               f"## Probe {k}: without indexes ({wo_ms:.1f} ms)", "", "```", wo_plan, "```", ""]

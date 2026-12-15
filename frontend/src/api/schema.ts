@@ -444,11 +444,16 @@ export interface components {
              */
             member_id?: string | null;
             /**
+             * External Health Id
+             * @description Optional 14-digit ABHA / external health ID
+             */
+            external_health_id?: string | null;
+            /**
              * Source System
              * @default API
              * @enum {string}
              */
-            source_system: "HOSP" | "CLINIC" | "PHARM" | "CLAIMS" | "API";
+            source_system: "HOSP" | "CLINIC" | "PHARM" | "CLAIMS" | "TELEHEALTH" | "API";
             /**
              * Source Record Key
              * @description Required by POST /v1/records
@@ -501,6 +506,8 @@ export interface components {
             state?: string | null;
             /** Postal */
             postal?: string | null;
+            /** External Health Id */
+            external_health_id?: string | null;
             /** Entity Id */
             entity_id?: number | null;
         };
@@ -512,6 +519,8 @@ export interface components {
             score: number;
             /** Same Entity */
             same_entity: boolean;
+            /** Review Reason */
+            review_reason?: string | null;
             /** Reasons */
             reasons: components["schemas"]["Reason"][];
             suggestion?: components["schemas"]["Suggestion"] | null;

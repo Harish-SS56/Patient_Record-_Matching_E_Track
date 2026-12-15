@@ -69,5 +69,6 @@ and never changes an entity.
 | `adjudication.py` | offline experiment: copilot against ground truth on dev (`assistant-eval`) |
 | `mcp_server.py` | MCP server over the same tools |
 | `sources/declarative.py`, `onboarding.py` | spec-driven adapters; profile, propose, check and register a new source |
+| `sources/telehealth.py`, `late_batch.py`, `data_generation/synth/kickoff.py` | the prepared fifth source (tab-delimited, day-first dates, an ABHA health ID matched by blocking pass B9), the late-batch linker that compares incremental linking with a full re-cluster, and the generator of its synthetic data |
 | `api/` | FastAPI app and Pydantic schemas; `api/assistant.py` for stats, pair and graph views and the assistant endpoints |
 | `frontend/` | Vite + React + TypeScript + Tailwind + TanStack Query, client types generated from the OpenAPI document; hand-written SVG charts with no chart library |

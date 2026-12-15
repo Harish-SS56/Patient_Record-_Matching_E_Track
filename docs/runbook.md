@@ -70,18 +70,16 @@ full re-link. An extra column that no field uses stays in `source_record.raw`, a
 
 *With code, when the format needs logic a mapping cannot express:* add `backend/src/linkage/sources/<name>.py` with a
 `parse(row)` function and an `ADAPTER = SourceAdapter(...)`, register it in `sources/__init__.py`, add a row to `source_system`
-in a new migration (`0005_...sql`; `0004` is the assistant tables), and add one sample row to `backend/tests/test_sources.py`.
+in a new migration (the next number after `0005_...sql`), and add one sample row to `backend/tests/test_sources.py`.
 If the extra field should be used by the model, add a column in the same migration and a feature in `features.py`.
 Then `ingest`, `block`, `cluster`.
 
-**2. A late batch linked without re-running everything.**
-`python -m linkage link-source NAME` for a registered source file, or `POST /v1/records` for each record (or call
-`incremental.link_record` in a loop). Each record is blocked against the stored
-records through the indexes, scored, and attached to the best entity, or given a new one; existing entities are never merged
-automatically. Ambiguous cases land in the review queue.
+*Worked example of the code path:* `TELEHEALTH` (`sources/telehealth.py`: tab-delimited `telehealth.tsv`, `DD.MM.YYYY` dates, an extra `abha_id` field stored as `external_health_id`, matched by blocking pass B9), registered by `0005_kickoff_source_and_index.sql`. Generate its synthetic data with `cd data_generation && python -m synth.kickoff --out ../data`.
 
-**3. A data-layer change** (new column, new constraint, new index): write a new numbered file in `backend/db/migrations/`;
-`python -m linkage migrate` applies each file once, in order, in a transaction. Never edit an applied migration.
+**2. A late batch linked without re-running everything.**
+`python -m linkage late-batch --source TELEHEALTH --partitions --partition dev --evaluate --out docs/evaluation/late_batch_dev.json` for the prepared fifth source (it also compares the incremental links with a full re-cluster), `python -m linkage link-source NAME` for a source onboarded without code, or `POST /v1/records` for each record (or call `incremental.link_record` in a loop). Each record is blocked against the stored records through the indexes, scored, and attached to the best entity, or given a new one; existing entities are never merged automatically. Ambiguous bridges, including high-score ones, are flagged `needs_review` on `candidate_pair` and appear first in the review queue with their reason.
+
+**3. A data-layer change** (new column, new constraint, new index): write a new numbered file in `backend/db/migrations/` (see `0005_kickoff_source_and_index.sql`); `python -m linkage migrate` applies each file once, in order, in a transaction. Never edit an applied migration, and re-run `python -m linkage explain` to refresh `docs/data-model/query_plans.md`.
 
 ## Retraining
 

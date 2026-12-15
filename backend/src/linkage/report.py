@@ -271,3 +271,43 @@ def to_markdown(res: dict) -> str:
             L += [f"* score {e['score']:.3f}, noise: {', '.join(e['tags']) or 'none'}", f"  * A: {_rec_text(e['a'])}",
                   f"  * B: {_rec_text(e['b'])}"]
     return "\n".join(L) + "\n"
+
+
+def compare_incremental_vs_batch(
+    conn: psycopg.Connection,
+    model: PairModel,
+    partition: str,
+    *,
+    final: bool = False,
+    include_kickoff: bool = True,
+) -> dict:
+    """Compare current incremental entity links stored in the DB against a full batch re-cluster."""
+    import time
+
+    if partition == "test" and not final:
+        raise PermissionError("the test partition is sealed; pass --final to score it once")
+    labels = truth.record_labels(conn, partition, include_kickoff=include_kickoff)
+    inc_rows = conn.execute(
+        "SELECT r.record_id, l.entity_id FROM source_record r "
+        "JOIN record_entity_link l ON l.record_id = r.record_id AND l.is_current "
+        "WHERE r.partition = %s",
+        (partition,),
+    ).fetchall()
+    inc_pred = dict(inc_rows)
+    inc_metrics = pairwise_prf(inc_pred, labels)
+
+    t0 = time.perf_counter()
+    blocking_stats = blocking.generate_candidates(conn, partition, log=lambda *_: None)
+    frame = build_frame(conn, partition, model.stats, cache=False, log=lambda *_: None)
+    scores = model.score(frame.X)
+    cl = cluster_frame(frame, scores, model.thresholds["t_link"], model.score, model.stats,
+                       t_merge=model.thresholds.get("t_merge"))
+    batch_seconds = round(time.perf_counter() - t0, 3)
+    batch_metrics = pairwise_prf(cl.labels, labels)
+
+    return {
+        "partition": partition,
+        "records": len(labels),
+        "incremental": inc_metrics,
+        "full_rerun": {**batch_metrics, "seconds": batch_seconds, "candidate_pairs": blocking_stats["candidate_pairs"]},
+    }

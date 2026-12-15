@@ -47,6 +47,8 @@ SELECT record_id, bit_or(bit)::int AS passes FROM (
         AND (%(dob)s::date IS NULL OR r.dob IS NULL OR r.birth_md = %(md)s::text
              OR r.birth_year = %(by)s::smallint) LIMIT {lim})
     UNION ALL
+    (SELECT r.record_id, {B9} FROM source_record r WHERE r.external_health_id = %(ehid)s::text LIMIT {lim})
+    UNION ALL
     (SELECT r.record_id, {B5} FROM source_record r
       WHERE r.name_key %% %(nk)s::text AND (%(by)s::smallint IS NULL OR r.birth_year IS NULL
             OR abs(r.birth_year - %(by)s::smallint) <= 1) LIMIT {lim})
@@ -72,7 +74,9 @@ def _params(rec: NormalisedRecord, exclude: int) -> dict:
         "dob": rec.dob, "phone": rec.phone10,
         "ms4": rec.member_suffix[-4:] if rec.member_suffix and len(rec.member_suffix) >= 4 else None,
         "md": md, "gi": rec.given[:1] if rec.given else None, "fi": rec.family[:1] if rec.family else None,
-        "nk": " ".join(x for x in (rec.given, rec.family) if x) or None, "exclude": exclude,
+        "nk": " ".join(x for x in (rec.given, rec.family) if x) or None,
+        "ehid": rec.external_health_id,
+        "exclude": exclude,
     }
 
 

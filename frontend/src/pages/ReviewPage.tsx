@@ -10,6 +10,14 @@ type Item = Schemas["ReviewItem"];
 const keyOf = (it: Item) => `${it.record_a.record_id}-${it.record_b.record_id}`;
 const VERDICT_TEXT: Record<Verdict, string> = { same: "same person", different: "different people", unsure: "unsure" };
 
+
+/** Why the linker queued a pair even though its score may be outside the uncertain band (set by the incremental linker). */
+const REASONS: Record<string, { label: string; detail: string }> = {
+  ambiguous_bridge: { label: "between two entities", detail: "A new record matched two different entities almost equally well, so it was given its own entity and queued." },
+  entity_bridge: { label: "joins two entities", detail: "A new record was attached to one entity but also matches another strongly; a person should decide whether they are the same." },
+  score_in_review_band: { label: "plausible but below the link threshold", detail: "A new record was close to an existing entity but not close enough to join it." },
+};
+
 function PairCard({
   item,
   focused,
@@ -49,6 +57,11 @@ function PairCard({
           <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-600">{index + 1}</span>
           <span className="font-medium">Model score {item.score.toFixed(3)}</span>
           <span className="text-slate-600">{item.same_entity ? "currently in the same entity" : "currently in different entities"}</span>
+          {item.review_reason && REASONS[item.review_reason] && (
+            <span title={REASONS[item.review_reason].detail} className="rounded border border-amber-300 bg-amber-50 px-1.5 text-xs text-amber-900">
+              Flagged: {REASONS[item.review_reason].label}
+            </span>
+          )}
           {a.entity_id != null && (
             <button className="text-blue-700 underline" onClick={() => onOpenEntity(a.entity_id!)}>entity {a.entity_id}</button>
           )}

@@ -116,9 +116,10 @@ def compare_records(ctx: ToolContext, record_a, record_b) -> dict:
 
 def review_queue(ctx: ToolContext, limit: int = 5, offset: int = 0) -> dict:
     total, pairs = review.queue_pairs(ctx.conn, ctx.model_version_id, ctx.model.thresholds, max(1, min(int(limit), 10)), int(offset))
-    views = context.fetch_records(ctx.conn, sorted({i for a, b, _ in pairs for i in (a, b)}))
+    views = context.fetch_records(ctx.conn, sorted({i for a, b, _, _ in pairs for i in (a, b)}))
     return {"undecided_pairs": total, "pairs": [{"record_a": context.compact(views[a]), "record_b": context.compact(views[b]),
-                                                 "model_score": round(s, 4)} for a, b, s in pairs]}
+                                                 "model_score": round(s, 4),
+                                                 "flag": why} for a, b, s, why in pairs]}
 
 
 def system_overview(ctx: ToolContext) -> dict:

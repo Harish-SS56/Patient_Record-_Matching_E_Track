@@ -130,9 +130,11 @@ def test_llm_failure_falls_back_to_heuristics(lab_file, monkeypatch):
 # ---- registering and linking ---------------------------------------------------------------------------------------
 def test_register_is_idempotent_and_ids_stay_clear_of_api(conn):
     spec = good_spec()
+    taken = {r[0] for r in conn.execute("SELECT source_system_id FROM source_system")}      # built-ins plus any prepared source
     first = onboarding.register(conn, spec)
-    assert first == 5 and onboarding.register(conn, spec) == 5
-    assert onboarding.register(conn, good_spec(code="LAB2")) == 6
+    assert first not in taken and first < 9                      # a free id, below the range kept for the API source
+    assert onboarding.register(conn, spec) == first              # idempotent
+    assert onboarding.register(conn, good_spec(code="LAB2")) == first + 1
 
 
 def test_onboarded_source_is_ingested_only_when_its_file_exists(tmp_path):
