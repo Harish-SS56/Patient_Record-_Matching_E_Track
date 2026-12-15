@@ -35,6 +35,52 @@ definition of the review band used the 1st percentile of true-pair scores and pr
 "reasons" were dominated by bookkeeping features, so they were rewritten to aggregate per topic (name, date of birth, phone,
 address, member number) and to hide context features.
 
+## Where the agent was wrong while building the AI layer
+
+These were found by running the code, the tests or a browser against it, not by reading the diff.
+
+1. **An API that had been renamed.** The MCP server was first written against `mcp.server.fastmcp.FastMCP`, the interface the
+   agent remembered. The installed `mcp` 2.3.0 has `mcp.server.mcpserver.MCPServer`, and the client objects use snake_case
+   (`is_error`, `input_schema`). Fixed by reading the installed package; `requirements.in` pins the version.
+2. **A dependency install that damaged the environment.** Installing the data generator's pinned requirements into the backend
+   virtual environment downgraded numpy and pandas. The generator now has its own environment.
+3. **A React effect that crashed the page.** `useEffect(() => ref.current?.scrollIntoView(), [x])` returns the value of an
+   expression, which React treats as a cleanup function ("destroy_ is not a function") when the component unmounts. It only
+   showed after asking the copilot and then leaving the Review tab, in a headless-browser run. All four effects now have block
+   bodies.
+4. **A heuristic that looked right and was not.** On the demo file the first proposal missed the masked insurance column
+   (`INS_REF`) and silently ignored every column it did not understand. Fixed with more synonyms and a "columns not used"
+   warning, because a silently dropped column is worse than a wrong guess that is shown.
+5. **A default chosen before it was measured.** The copilot was first designed to show the matching model's score to the
+   language model and to use the cheap model. The experiment on the dev review band reversed both choices: the blind variant
+   was as good or better, and the larger model was far more accurate (87% against 67%). Defaults were changed to the measured
+   best, and a test that depended on the old default was updated.
+6. **A report that hid a failure.** When the API credit ran out in the middle of the experiment, 39 requests failed with an
+   HTTP 400 that looked like a bug in the request. The first report computed the row from whatever had finished and showed it
+   as complete. The report now marks incomplete rows and the experiment is resumable from its cache.
+7. **A leakage guard doing its job.** The new adjudication module reads labels to score the copilot; the truth-isolation test
+   failed until it was added, on purpose, to the short list of evaluation-only modules. The assistant itself stays under the guard.
+8. **Charts that were wrong although they rendered.** The precision-recall curve was a flat line (nearly all points above
+   0.99), the calibration plot drew a line through three distinct values, and labels were truncated. Fixed after looking at
+   screenshots: zoomed axes with round ticks, dots instead of a line, wrapped labels, and a "show as a table" option on every chart.
+9. **Slow first call.** The first structured-output request for a new schema took about 25 s, later ones 2 to 8 s. The agent
+   measured it instead of assuming, and the API now sends one throw-away request at start-up so a reviewer's first click is not slow.
+
+## The product uses a language model
+
+Separate from the coding agent above, the running system can call Anthropic's Claude models through the API
+(`claude-opus-5-5` by default, `claude-haiku-5-5` was compared): the reviewer copilot, the chat assistant and, optionally,
+the proposal step of source onboarding. This is documented in `docs/assistant.md` and `docs/onboarding.md`.
+
+* It is **never on the scoring path**: predictions, thresholds and every number in `docs/evaluation/results_*.json` come from the
+  LightGBM model and clustering, which need no API.
+* It only **advises**: it cannot change an entity. Every write that changes an entity is a human decision.
+* It was **measured** before being trusted (`docs/evaluation/llm_adjudication.md`): better than the model on uncertain pairs,
+  but not good enough to apply automatically, which is why it stays advisory.
+* It only ever saw **synthetic data**. Record text is passed as data with an instruction to ignore instructions inside it,
+  and the key lives in a git-ignored `.env`.
+* Its tests use a scripted fake model, so the test suite needs no key.
+
 ## How output was checked
 
 * Unit tests for normalisation, adapters, clustering, metrics and truth isolation; database tests for constraints, blocking
@@ -42,3 +88,8 @@ address, member number) and to hide context features.
 * The exact-match baseline (E0) reproduces the figure the data generator reports independently (F1 0.733), which validates the
   normaliser.
 * Metrics are recomputed from labels by `evaluate.py`; the model never receives labels at serving time (`test_truth_isolation.py`).
+* The assistant is tested with a scripted fake model (`tests/test_assistant.py`: SQL guard, every tool, the agent loop, caching, rate
+  limit, error messages) and was run live on real questions; the UI was driven in a headless browser (match, review with the
+  copilot, entity graph, chat streaming, all metrics views, narrow screen) and checked for console errors.
+* Claims in the documentation about the AI layer were checked against the code that implements them (event names, limits,
+  defaults), and numbers were copied from the generated reports, not from memory.
