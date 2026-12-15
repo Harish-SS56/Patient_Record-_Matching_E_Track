@@ -38,18 +38,19 @@ python -m linkage openapi                       # docs/api/openapi.json
 ## On the day: the three expected changes
 
 **1. A fifth source with another format and an extra field.**
-Add `backend/src/linkage/sources/<name>.py` with a `parse(row)` function and an `ADAPTER = SourceAdapter(...)`, register it in
-`sources/__init__.py`, add a row to `source_system` in a new migration (`0004_...sql`), and add one sample row to
-`backend/tests/test_sources.py`. An extra field that the model does not use stays in `source_record.raw`; if it should
-be used, add a column in the same migration and a feature in `features.py`. Then `ingest`, `block`, `cluster`.
+Implemented as `TELEHEALTH` (`backend/src/linkage/sources/telehealth.py`, tab-delimited `telehealth.tsv`, `DD.MM.YYYY` DOB, `abha_id` extra field) and registered via `backend/db/migrations/0004_kickoff_source_and_index.sql`. Generate the synthetic kickoff dataset with:
+```
+cd data_generation && python -m synth.kickoff --out ../data
+```
 
 **2. A late batch linked without re-running everything.**
-`POST /v1/records` for each record (or call `incremental.link_record` in a loop). Each record is blocked against the stored
-records through the indexes, scored, and attached to the best entity, or given a new one; existing entities are never merged
-automatically. Ambiguous cases land in the review queue.
+Run the CLI late-batch linker (or call `POST /v1/records` per record) against existing entities:
+```
+python -m linkage late-batch --source TELEHEALTH --partitions --partition dev --evaluate --out docs/evaluation/late_batch_dev.json
+```
+Each record is blocked against the stored records through the indexes, scored, and attached to the best entity, or given a new one; existing entities are never merged automatically. Ambiguous bridges (including high-score bridges) are flagged with `needs_review = true` on `candidate_pair` so they appear in `/v1/review/queue`.
 
-**3. A data-layer change** (new column, new constraint, new index): write a new numbered file in `backend/db/migrations/`;
-`python -m linkage migrate` applies each file once, in order, in a transaction. Never edit an applied migration.
+**3. A data-layer change** (new column, new constraint, new index): write a new numbered file in `backend/db/migrations/` (see `0004_kickoff_source_and_index.sql`); `python -m linkage migrate` applies each file once, in order, in a transaction. Never edit an applied migration, and re-run `python -m linkage explain` to refresh `docs/data-model/query_plans.md`.
 
 ## Retraining
 
