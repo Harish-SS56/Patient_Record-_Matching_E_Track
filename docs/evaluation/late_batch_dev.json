@@ -1,0 +1,41 @@
+{
+  "batch": "late_batch",
+  "records": 489,
+  "actions": {
+    "new_entity": 80,
+    "attached": 405,
+    "new_entity_review": 2,
+    "review": 2
+  },
+  "needs_review": 7,
+  "seconds": 9.535,
+  "ms_per_record": 19.5,
+  "comparison": {
+    "partition": "dev",
+    "records": 20220,
+    "incremental": {
+      "precision": 0.9989870261425177,
+      "recall": 0.9974326059050064,
+      "f1": 0.9982092108848835,
+      "tp": 25641,
+      "fp": 26,
+      "fn": 66,
+      "records": 20220,
+      "pred_groups": 7774,
+      "true_groups": 7754
+    },
+    "full_rerun": {
+      "precision": 0.9989870656069815,
+      "recall": 0.9974715058155367,
+      "f1": 0.9982287104622871,
+      "tp": 25642,
+      "fp": 26,
+      "fn": 65,
+      "records": 20220,
+      "pred_groups": 7774,
+      "true_groups": 7754,
+      "seconds": 9.756,
+      "candidate_pairs": 50596
+    }
+  }
+}

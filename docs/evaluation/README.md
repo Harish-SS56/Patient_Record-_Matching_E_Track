@@ -12,11 +12,14 @@ of household), `dev` and `test` from `data/truth/split.csv`. Training fits on `t
 | `results_dev.json`, `error_analysis_dev.md` | headline numbers, blocking recall, error taxonomy, worst mistakes |
 | `ablations.md`, `ablations.json` | model comparison, feature-group ablations, calibration, blocking, clustering |
 | `robustness.md`, `robustness.json`, `robustness/` | the same methods on data generated with 1.5x, 2x and 3x the noise and with more look-alikes; shipped model against a model retrained on that data |
+| `late_batch_dev.json` | the prepared fifth source (TELEHEALTH) linked one record at a time, compared with a full re-cluster on the dev partition |
 | `llm_adjudication.md`, `llm_adjudication.json` | does a language-model second opinion help on the pairs the model is unsure about? (dev partition, against ground truth) |
 | `../data-model/query_plans.md` | EXPLAIN ANALYZE before and after the indexes |
 
 Regenerate: `python -m linkage evaluate --partition dev`, `python -m linkage experiments`, `python -m linkage explain`,
 `python -m linkage robustness`, `python -m linkage assistant-eval`.
+
+**Which report was generated when.** `results_dev.json` and `error_analysis_dev.md` were regenerated on the final code (after the extra name variants and the fifth-source blocking pass were merged; the model, thresholds and every headline number are the same to four decimals). `ablations.*`, `robustness.*` and `llm_adjudication.*` were generated just before that merge; rerunning them would change candidate-pair counts by a handful and nothing at the precision quoted in the text.
 
 **Uncertainty.** Every headline number in `results_dev.json` has a 95% interval from a bootstrap that resamples households
 (pairs inside a household are not independent): model + clustering F1 0.9982 [0.9975, 0.9989], E1 0.9637 [0.9592, 0.9677],

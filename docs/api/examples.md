@@ -2,6 +2,9 @@
 
 Measured against the running FastAPI service (`http://localhost:8000/v1/match`, Swagger UI at `http://localhost:8000/docs`) with model `lgbm-1178755e` (`t_review_low = 0.306`, `t_link = 0.56`, `t_review_high = 0.90`) and `dev` records clustered in PostgreSQL (`200,000` records stored, `7,774` `dev` entities).
 
+Entity and record ids in these examples come from one particular database load and will differ in yours; the scores, decisions
+and reasons are what to compare. Written by Ankith; the swapped day and month, twins and sparse-probe cases are the instructive ones.
+
 | # | Scenario | Top Score | Decision | Looks Right? |
 |---|---|---|---|---|
 | 1 | Nickname (`Jen` → `Jennifer`) | `1.0000` | `match` | Yes |

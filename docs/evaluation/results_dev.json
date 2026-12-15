@@ -9,14 +9,14 @@
     "dev_f1": 0.9982092108848835
   },
   "records": 20220,
-  "candidate_pairs": 48347,
+  "candidate_pairs": 48349,
   "blocking": {
     "records": 20220,
     "true_pairs": 25707,
-    "candidate_pairs": 48347,
+    "candidate_pairs": 48349,
     "recall": 0.9938927140467577,
-    "precision": 0.5284712598506629,
-    "reduction_ratio": 0.9997634849926441,
+    "precision": 0.5284493991602722,
+    "reduction_ratio": 0.9997634752085828,
     "passes": {
       "B1": {
         "pairs": 32966,
@@ -25,16 +25,16 @@
         "only_this_pass": 32
       },
       "B2": {
-        "pairs": 19428,
-        "recall": 0.7518185708172871,
-        "precision": 0.9948013176858143,
+        "pairs": 19474,
+        "recall": 0.7536079667016766,
+        "precision": 0.9948135976173359,
         "only_this_pass": 1
       },
       "B3": {
         "pairs": 25433,
         "recall": 0.7101178667289065,
         "precision": 0.7177682538434318,
-        "only_this_pass": 344
+        "only_this_pass": 341
       },
       "B4": {
         "pairs": 11119,
@@ -49,9 +49,9 @@
         "only_this_pass": 64
       },
       "B6": {
-        "pairs": 20965,
-        "recall": 0.7948029719531645,
-        "precision": 0.9745766754113999,
+        "pairs": 21017,
+        "recall": 0.7967479674796748,
+        "precision": 0.9745444164247989,
         "only_this_pass": 322
       },
       "B7": {
@@ -65,6 +65,12 @@
         "recall": 0.031742326992647917,
         "precision": 0.9611307420494699,
         "only_this_pass": 221
+      },
+      "B9": {
+        "pairs": 0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "only_this_pass": 0
       }
     }
   },
@@ -180,16 +186,16 @@
         "miss_rate_when_present": 0.00837257980115123
       },
       {
-        "tag": "swapped_names",
-        "missed_pairs": 15,
-        "share_of_misses": 0.22727272727272727,
-        "miss_rate_when_present": 0.012701100762066046
-      },
-      {
         "tag": "phone_typo",
         "missed_pairs": 15,
         "share_of_misses": 0.22727272727272727,
         "miss_rate_when_present": 0.014340344168260038
+      },
+      {
+        "tag": "swapped_names",
+        "missed_pairs": 15,
+        "share_of_misses": 0.22727272727272727,
+        "miss_rate_when_present": 0.012701100762066046
       },
       {
         "tag": "old_address",
@@ -1080,16 +1086,16 @@
     },
     "E2_model_consistent_clusters": {
       "precision": [
-        0.9980371421663794,
-        0.999697604754498
+        0.9980237476642918,
+        0.9997650987602543
       ],
       "recall": [
-        0.9963566850302162,
-        0.9983766400170045
+        0.9963043644248492,
+        0.9984176601723206
       ],
       "f1": [
-        0.9974804633775745,
-        0.9988659683639521
+        0.9974953308317326,
+        0.9988724138811974
       ],
       "blocks": 7748,
       "n_boot": 400
@@ -1370,7 +1376,7 @@
     ],
     "pr_curve": [
       {
-        "precision": 0.52847,
+        "precision": 0.52845,
         "recall": 1.0
       },
       {
@@ -1527,23 +1533,23 @@
       },
       {
         "precision": 0.99972,
-        "recall": 0.97299
+        "recall": 0.97303
+      },
+      {
+        "precision": 0.99975,
+        "recall": 0.95699
       },
       {
         "precision": 0.99975,
         "recall": 0.95695
       },
       {
-        "precision": 0.99975,
-        "recall": 0.95691
-      },
-      {
         "precision": 0.99991,
-        "recall": 0.91139
+        "recall": 0.91155
       },
       {
         "precision": 1.0,
-        "recall": 0.86798
+        "recall": 0.86861
       },
       {
         "precision": 1.0,
@@ -1553,18 +1559,18 @@
     "reliability": [
       {
         "predicted": 0.047,
-        "observed": 0.0461,
-        "pairs": 23892
+        "observed": 0.046,
+        "pairs": 23893
       },
       {
         "predicted": 0.9988,
-        "observed": 0.9974,
-        "pairs": 2278
+        "observed": 0.9973,
+        "pairs": 2263
       },
       {
         "predicted": 1.0,
         "observed": 1.0,
-        "pairs": 22177
+        "pairs": 22193
       }
     ],
     "review_workload": {

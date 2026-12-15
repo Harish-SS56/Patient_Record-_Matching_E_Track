@@ -1,6 +1,6 @@
 # Evaluation and error analysis: dev partition
 
-Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 20,220 records, 48,347 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
+Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_low': 0.306, 't_review_high': 0.9, 'dev_f1': 0.9982092108848835}. 20,220 records, 48,349 candidate pairs. Metric: pairwise precision / recall / F1 over record pairs (see docs/evaluation/README.md).
 
 ## Headline
 
@@ -33,18 +33,19 @@ Model `lgbm-1178755e`; thresholds {'t_link': 0.56, 't_merge': 0.56, 't_review_lo
 
 ## Blocking
 
-Recall of the candidate set: **0.9939** (25,707 true pairs, 48,347 candidates, reduction ratio 0.99976).
+Recall of the candidate set: **0.9939** (25,707 true pairs, 48,349 candidates, reduction ratio 0.99976).
 
 | pass | pairs | recall alone | precision alone | found only by this pass |
 |---|---|---|---|---|
 | B1 | 32,966 | 0.8510 | 0.6636 | 32 |
-| B2 | 19,428 | 0.7518 | 0.9948 | 1 |
-| B3 | 25,433 | 0.7101 | 0.7178 | 344 |
+| B2 | 19,474 | 0.7536 | 0.9948 | 1 |
+| B3 | 25,433 | 0.7101 | 0.7178 | 341 |
 | B4 | 11,119 | 0.3070 | 0.7099 | 56 |
 | B5 | 273 | 0.0025 | 0.2344 | 64 |
-| B6 | 20,965 | 0.7948 | 0.9746 | 322 |
+| B6 | 21,017 | 0.7967 | 0.9745 | 322 |
 | B7 | 23,845 | 0.8614 | 0.9287 | 57 |
 | B8 | 849 | 0.0317 | 0.9611 | 221 |
+| B9 | 0 | 0.0000 | 0.0000 | 0 |
 
 ## What the model gets wrong
 
@@ -74,8 +75,8 @@ Recall of the candidate set: **0.9939** (25,707 true pairs, 48,347 candidates, r
 | family_typo | 19 | 29% | 0.87% |
 | addr_missing | 18 | 27% | 0.72% |
 | given_typo | 16 | 24% | 0.84% |
-| swapped_names | 15 | 23% | 1.27% |
 | phone_typo | 15 | 23% | 1.43% |
+| swapped_names | 15 | 23% | 1.27% |
 | old_address | 14 | 21% | 0.30% |
 | addr_typo | 13 | 20% | 0.67% |
 | placeholder | 12 | 18% | 1.53% |

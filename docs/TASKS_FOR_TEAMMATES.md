@@ -18,9 +18,13 @@ request, and ask for a review before merging into `main`.
 |---|---|
 | T1 nickname table | done by Vidya Sravani, merged (PR #3): 283 more name variants. Dev F1 is unchanged (0.9982, blocking recall 0.9939); it also fixed a duplicate `stephanie` key that had dropped "steph" and "stephie" |
 | T3 lessons page, T8 normaliser edge cases | taken by Vidya Sravani; not touched by anyone else |
-| T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant); remaining polish is optional |
+| T5 UI polish | superseded: the front end was reworked (keyboard shortcuts, source and decision filters, toast, graph, charts, assistant). A second redesign from Ankith was not used; the team keeps one UI |
 | T9 demo script | a first version is in `docs/demo_script.md`; whoever presents should rehearse it once and fix what does not match the screen |
-| T2, T4, T6, T7, T10 | open |
+| T4 sample requests | done by Ankith, merged: `docs/api/examples.md` (8 requests, one clearly wrong result called out) |
+| Fifth source + late batch (the brief's expected on-the-day change) | done by Ankith, merged: TELEHEALTH source with an ABHA health ID, blocking pass B9, `late-batch` command, flagged review pairs (migration `0005`) |
+| T2 street abbreviations | Ankith's table was measured: dev F1 unchanged (0.9982), so it was not merged; it changes address normalisation after the model was trained. Safe to revisit with a retrain |
+| T6 frontend tests | not merged: the tests were written for the discarded UI. A new set for the current components is still open |
+| T7, T10 | open |
 | New, optional | read `docs/assistant.md` and try three questions on the Assistant tab; write down one answer that was wrong or unhelpful in `AI_USAGE.md` |
 
 ## Task cards

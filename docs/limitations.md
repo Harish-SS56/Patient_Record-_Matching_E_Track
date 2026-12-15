@@ -7,6 +7,11 @@
   almost nothing to separate them. The system routes such cases to review instead of pretending to know.
 * **Records with many missing fields** (no date of birth, no phone, no address) are the main source of false negatives; the
   blocking passes do not reach all of them (blocking recall 99.4%).
+* **A probe with only a common name can come back as a confident match.** `POST /v1/match` with just "John Smith" and a sex
+  returned a `match` (score 0.917) against "smith johnny": the swapped-name feature adds a large positive effect and every
+  other field is missing, so nothing contradicts it (`api/examples.md`, example 8). A probe with so little identifying
+  information should be capped at `review`; this cap has not been implemented, so for now the reasons shown with the result
+  are the safeguard.
 * **Calibration is per partition distribution.** Candidate pairs from blocking are about 23% positive in training and 48% in
   calibration, so probabilities are calibrated for the blocked-pair distribution, not for random pairs.
 * **Incremental linking is deliberately conservative.** A new record that bridges two existing entities joins one of them and
