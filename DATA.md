@@ -1,4 +1,4 @@
-# DATA.md (draft written during preparation)
+# DATA.md
 
 All data is synthetic. No real patient, person, address or insurance record was used or imitated.
 Numbers below are measured on the output of `python -m synth.generate` with seed 20261214 and
@@ -118,3 +118,17 @@ python -m synth.generate               # writes ../data/raw and ../data/truth/en
 python -m synth.split                  # writes ../data/truth/split.csv
 python -m synth.check                  # dev only; add --include-test to look at test
 ```
+
+## How the pipeline reads this data
+
+* `python -m linkage ingest --partitions` loads the four files in `data/raw/` through one adapter per source
+  (`backend/src/linkage/sources/`) into `source_record`, which keeps the normalised columns and the untouched row as JSON.
+* Placeholders are treated as missing: PHARM date of birth `1900-01-01`, CLINIC phone `0000000000`, HOSP address `UNKNOWN`,
+  sex `U`. Dates before 1901, after the record date, or equal to `1970-01-01` are treated as missing.
+* Member-number fragments differ by source and are kept in two columns: HOSP last 8 characters and CLINIC masked last 4
+  (`XXXXXX1234`, the X's are stripped) go to `member_suffix`; PHARM first 6 and CLAIMS first 8 go to `member_prefix`.
+* `data/truth/` is read only by `backend/src/linkage/truth.py`, for training and evaluation. A test fails if any serving
+  module touches it.
+* Partitions for the rehearsal: `dev` and `test` come from `data/truth/split.csv`; the bulk records are split into `train` and
+  `calib` 80/20 by a hash of the household id, so no entity is in two partitions. Loaded counts: train 111,606, calib 27,619,
+  dev 20,220, test 40,555.

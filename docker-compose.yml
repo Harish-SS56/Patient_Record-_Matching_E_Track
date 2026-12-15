@@ -1,0 +1,37 @@
+# One command: docker compose up --build   ->  UI + API on http://localhost:8000, database on localhost:5432
+# Load the data and (re)build the entities once the stack is up:
+#   docker compose exec app python -m linkage ingest --partitions
+#   docker compose exec app python -m linkage block
+#   docker compose exec app python -m linkage cluster
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: linkage
+      POSTGRES_PASSWORD: linkage
+      POSTGRES_DB: linkage
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkage -d linkage"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    environment:
+      DATABASE_URL: postgresql://linkage:linkage@db:5432/linkage
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["8000:8000"]
+
+volumes:
+  pgdata:

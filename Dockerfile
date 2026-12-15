@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Stage 1: build the review UI
+FROM node:22-slim AS ui
+WORKDIR /ui
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: API + trained model + built UI
+FROM python:3.11-slim AS app
+ARG GIT_SHA=unknown
+ENV GIT_SHA=${GIT_SHA} PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+COPY backend/requirements.txt backend/requirements.txt
+RUN pip install -r backend/requirements.txt
+COPY backend/ backend/
+RUN pip install --no-deps -e backend
+COPY docs/ docs/
+COPY --from=ui /ui/dist frontend/dist
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"
+CMD ["sh", "-c", "python -m linkage migrate && python -m linkage serve --host 0.0.0.0 --port 8000"]
