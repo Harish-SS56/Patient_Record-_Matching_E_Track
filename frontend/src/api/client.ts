@@ -1,9 +1,20 @@
 import type { components } from "./schema";
 
 export type Schemas = components["schemas"];
-export type RecordIn = Schemas["RecordIn"];
-export type RecordView = Schemas["RecordView"];
+export type RecordIn = Omit<Schemas["RecordIn"], "source_system"> & {
+  source_system?: Schemas["RecordIn"]["source_system"] | "TELEHEALTH";
+  external_health_id?: string | null;
+};
+export type RecordView = Schemas["RecordView"] & {
+  external_health_id?: string | null;
+};
 export type Reason = Schemas["Reason"];
+export type ReviewItem = Schemas["ReviewItem"] & {
+  review_reason?: string | null;
+};
+export type ReviewQueue = Omit<Schemas["ReviewQueue"], "items"> & {
+  items: ReviewItem[];
+};
 
 export interface EntityDetail {
   entity_id: number;
@@ -52,7 +63,7 @@ export const api = {
   match: (record: RecordIn, limit = 10) => request<Schemas["MatchResponse"]>("/v1/match", post({ record, limit })),
   addRecord: (record: RecordIn) => request<Schemas["LinkResponse"]>("/v1/records", post(record)),
   queue: (limit: number, offset: number) =>
-    request<Schemas["ReviewQueue"]>(`/v1/review/queue?limit=${limit}&offset=${offset}`),
+    request<ReviewQueue>(`/v1/review/queue?limit=${limit}&offset=${offset}`),
   decide: (decision: Schemas["DecisionIn"]) => request<{ action: string }>("/v1/review/decisions", post(decision)),
   entity: (id: number) => request<EntityDetail>(`/v1/entities/${id}`),
   version: () => request<VersionInfo>("/version"),
