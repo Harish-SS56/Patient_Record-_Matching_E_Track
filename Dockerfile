@@ -22,6 +22,9 @@ COPY docs/ docs/
 # the assistant answers questions from the project documentation
 COPY README.md DATA.md AI_USAGE.md ./
 COPY --from=ui /ui/dist frontend/dist
+# run as an unprivileged user; only the folder where onboarded source specs are saved needs to be writable
+RUN useradd --system --uid 10001 --no-create-home app && chown -R app:app /app/backend/sources.d
+USER app
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status==200 else 1)"

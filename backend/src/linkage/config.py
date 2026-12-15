@@ -30,6 +30,16 @@ def api_token() -> str | None:
     return os.environ.get("API_TOKEN") or None
 
 
+def cors_origins() -> list[str]:
+    """Origins allowed to call the API from a browser. Default: the Vite dev server. Set CORS_ORIGINS=https://app.example.com,..."""
+    raw = os.environ.get("CORS_ORIGINS", "")
+    listed = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+    return listed or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+DB_POOL_MAX = int(os.environ.get("DB_POOL_MAX", "10"))
+
+
 def readonly_database_url() -> str | None:
     """Connection string of a database role that can only SELECT (db/readonly_role.sql), or None.
 

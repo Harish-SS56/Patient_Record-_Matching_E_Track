@@ -36,6 +36,14 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       # optional: when set, every /v1 call needs this token (X-API-Key or Authorization: Bearer); the UI asks for it
       API_TOKEN: ${API_TOKEN:-}
+      # optional: sign-in with accounts. AUTH_REQUIRED=true needs JWT_SECRET (32+ random characters). The first administrator is
+      # created at start-up from BOOTSTRAP_ADMIN_USERNAME / BOOTSTRAP_ADMIN_PASSWORD (10+ characters) if it does not exist.
+      AUTH_REQUIRED: ${AUTH_REQUIRED:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # origins allowed to call the API from a browser when the UI is hosted elsewhere (for example Vercel)
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     volumes:
       - ./data:/data:ro
     depends_on:

@@ -115,7 +115,7 @@ class DecisionIn(BaseModel):
     record_a: int = Field(gt=0)
     record_b: int = Field(gt=0)
     verdict: Literal["same", "different", "unsure"]
-    reviewer: str = Field(min_length=1, max_length=100)
+    reviewer: str | None = Field(None, min_length=1, max_length=100, description="Ignored when signed in (the account name is used); required when the API is open")
     note: str | None = Field(None, max_length=1000)
 
     @model_validator(mode="after")

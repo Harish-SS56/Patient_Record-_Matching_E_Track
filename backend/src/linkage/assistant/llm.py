@@ -10,7 +10,7 @@ import os
 import anthropic
 
 from .. import config
-from .errors import AssistantUnavailable   # noqa: F401  (re-exported: callers use llm.AssistantUnavailable)
+from .errors import AssistantUnavailable  # noqa: F401  (re-exported: callers use llm.AssistantUnavailable)
 
 
 def client():

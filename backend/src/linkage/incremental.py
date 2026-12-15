@@ -38,6 +38,20 @@ def _lock_keys(probe: tuple) -> list[str]:
     return sorted(set(keys))
 
 
+def _live_entity(conn, entity_id: int) -> int:
+    """Lock an entity against being merged away while a record attaches to it, and follow merged_into to the survivor.
+
+    A reviewer's merge takes FOR UPDATE on both entities; this takes FOR SHARE, so the two cannot interleave. If the merge
+    won, the entity now points at its survivor and the record attaches there instead.
+    """
+    for _ in range(20):
+        row = conn.execute("SELECT merged_into FROM entity WHERE entity_id = %s FOR SHARE", (entity_id,)).fetchone()
+        if row is None or row[0] is None:
+            return entity_id
+        entity_id = row[0]
+    return entity_id
+
+
 def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "online",
                 partition: str | None = None, model_version_id: int | None = None) -> dict:
     thresholds = model.thresholds
@@ -78,6 +92,8 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
         if entity_id is None:
             entity_id = conn.execute("INSERT INTO entity (created_by_model) VALUES (%s) RETURNING entity_id",
                                      (model_version_id,)).fetchone()[0]
+        else:
+            entity_id = _live_entity(conn, entity_id)
         conn.execute(
             "INSERT INTO record_entity_link (record_id, entity_id, link_score, link_kind, model_version_id) "
             "VALUES (%s, %s, %s, 'incremental', %s)", (record_id, entity_id, best_score, model_version_id))
@@ -130,6 +146,12 @@ def apply_decision(conn, record_a: int, record_b: int, verdict: str, reviewer: s
     """
     a, b = (record_a, record_b) if record_a < record_b else (record_b, record_a)
     with conn.transaction():
+        # Two reviewers (or a reviewer and the linker) acting on the same entities must take turns: lock them in id order,
+        # which also rules out a deadlock between two decisions that touch the same pair of entities.
+        touched = sorted({e for (e,) in conn.execute("SELECT entity_id FROM record_entity_link WHERE is_current AND "
+                                                      "record_id = ANY(%s)", ([a, b],)).fetchall()})
+        if touched:
+            conn.execute("SELECT entity_id FROM entity WHERE entity_id = ANY(%s) ORDER BY entity_id FOR UPDATE", (touched,)).fetchall()
         conn.execute("INSERT INTO review_decision (record_a, record_b, verdict, reviewer, note) VALUES (%s, %s, %s, %s, %s)",
                      (a, b, verdict, reviewer, note))
         conn.execute("UPDATE candidate_pair SET needs_review = false WHERE record_a = %s AND record_b = %s", (a, b))

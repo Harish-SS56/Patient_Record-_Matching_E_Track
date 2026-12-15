@@ -322,6 +322,89 @@
         }
       }
     },
+    "/v1/auth/config": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Does this server require sign-in?",
+        "operationId": "auth_config_v1_auth_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Exchange a username and password for an access token",
+        "operationId": "login_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "The signed-in user",
+        "operationId": "me_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/stats": {
       "get": {
         "tags": [
@@ -546,6 +629,32 @@
   },
   "components": {
     "schemas": {
+      "AuthConfig": {
+        "properties": {
+          "login_required": {
+            "type": "boolean",
+            "title": "Login Required",
+            "description": "The API refuses calls without a credential"
+          },
+          "login_enabled": {
+            "type": "boolean",
+            "title": "Login Enabled",
+            "description": "The server can issue sign-in tokens (JWT_SECRET is set)"
+          },
+          "api_key_accepted": {
+            "type": "boolean",
+            "title": "Api Key Accepted",
+            "description": "A shared access token (API_TOKEN) is also accepted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login_required",
+          "login_enabled",
+          "api_key_accepted"
+        ],
+        "title": "AuthConfig"
+      },
       "ChatMessage": {
         "properties": {
           "role": {
@@ -609,10 +718,18 @@
             "title": "Verdict"
           },
           "reviewer": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Reviewer"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer",
+            "description": "Ignored when signed in (the account name is used); required when the API is open"
           },
           "note": {
             "anyOf": [
@@ -632,8 +749,7 @@
         "required": [
           "record_a",
           "record_b",
-          "verdict",
-          "reviewer"
+          "verdict"
         ],
         "title": "DecisionIn"
       },
@@ -759,6 +875,56 @@
           "review_with"
         ],
         "title": "LinkResponse"
+      },
+      "LoginIn": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginIn"
+      },
+      "LoginOut": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "user"
+        ],
+        "title": "LoginOut"
       },
       "MatchRequest": {
         "properties": {
@@ -1545,6 +1711,35 @@
         ],
         "title": "Suggestion",
         "description": "A language-model second opinion on a pair. Advisory: only a human decision changes entities."
+      },
+      "UserOut": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "role"
+        ],
+        "title": "UserOut"
       },
       "ValidationError": {
         "properties": {

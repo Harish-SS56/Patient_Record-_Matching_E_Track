@@ -278,7 +278,7 @@ def cmd_link_source(args) -> int:
     with db.connect(autocommit=True) as conn:
         model = training.load_active_model(conn)
         mv = conn.execute("SELECT model_version_id FROM model_version WHERE is_active").fetchone()[0]
-        ids = {c: s for c, s in conn.execute("SELECT code, source_system_id FROM source_system")}
+        ids = dict(conn.execute("SELECT code, source_system_id FROM source_system").fetchall())
         if code not in ids:
             print(f"{code} is not registered in source_system; run onboard-source --write")
             return 2
@@ -370,6 +370,32 @@ def cmd_late_batch(args) -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_create_user(args) -> int:
+    import getpass
+    import os
+
+    from . import auth
+    password = os.environ.get(args.password_env) if args.password_env else None
+    if not password:
+        password = getpass.getpass("password (10+ characters): ")
+        if password != getpass.getpass("again: "):
+            print("the two passwords differ", file=sys.stderr)
+            return 2
+    with _conn() as conn:
+        conn.autocommit = True
+        try:
+            if args.reset:
+                ok = auth.set_password(conn, args.username, password)
+                print("password changed" if ok else f"no user {args.username}")
+                return 0 if ok else 1
+            uid = auth.create_user(conn, args.username, password, args.role, args.display_name)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+    print(f"created {args.role} {args.username} (id {uid})")
     return 0
 
 
@@ -485,6 +511,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--final", action="store_true", help="required to evaluate on the sealed test partition")
     s.add_argument("--out", help="optional path to write JSON summary")
     s.set_defaults(func=cmd_late_batch)
+
+    s = sub.add_parser("create-user", help="add a web/API account (or --reset its password)")
+    s.add_argument("username")
+    s.add_argument("--role", choices=["viewer", "reviewer", "admin"], default="reviewer")
+    s.add_argument("--display-name")
+    s.add_argument("--password-env", help="read the password from this environment variable instead of prompting")
+    s.add_argument("--reset", action="store_true", help="change the password of an existing user")
+    s.set_defaults(func=cmd_create_user)
 
     s = sub.add_parser("serve", help="run the API (and the built React app, if frontend/dist exists)")
     s.add_argument("--host", default="127.0.0.1")

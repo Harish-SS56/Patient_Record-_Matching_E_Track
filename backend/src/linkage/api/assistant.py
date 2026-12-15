@@ -16,8 +16,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import config, db, matcher, stats
-from ..assistant import agent, context, copilot, docs_index, llm, tools
+from ..assistant import agent, context, copilot, llm, tools
 from ..model import PairModel
+from ..observability import log
 from .deps import get_conn, need_model
 from .schemas import PairExplanation, Reason, Suggestion
 
@@ -41,7 +42,7 @@ def _rate_limit(per_minute: int | None = None) -> None:
 
 def _assistant_guard() -> None:
     if not config.assistant_enabled():
-        raise HTTPException(503, "AI assistance is not configured: set ANTHROPIC_API_KEY in .env")
+        raise HTTPException(503, "AI assistance is not configured: set a provider key in .env (ANTHROPIC_API_KEY, GROQ_API_KEY or LLM_BASE_URL with LLM_API_KEY)")
 
 
 def _entity_root(conn: psycopg.Connection, entity_id: int) -> int:
@@ -195,6 +196,9 @@ def chat(body: ChatRequest, request: Request, model: PairModel = Depends(need_mo
             yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
         except psycopg.Error:
             yield f"data: {json.dumps({'type': 'error', 'message': 'The database is unavailable.'})}\n\n"
+        except Exception:      # noqa: BLE001 - a stream that just stops looks like a hang; say something and log the cause
+            log.exception("assistant stream failed")
+            yield f"data: {json.dumps({'type': 'error', 'message': 'Something went wrong while answering. Try again.'})}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
