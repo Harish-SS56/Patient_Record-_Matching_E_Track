@@ -60,17 +60,21 @@ def search_patients(ctx: ToolContext, limit: int = 5, **fields) -> dict:
         fields["dob"] = date.fromisoformat(str(fields["dob"]))
     rec = normalise_input(fields, source="API")
     cands = matcher.score_probe(ctx.conn, ctx.model, rec, with_reasons=3)
+    sparse = matcher.is_sparse(rec)
     groups = matcher.group_by_entity(cands)[: max(1, min(int(limit), 10))]
     views = context.fetch_records(ctx.conn, [c.record_id for g in groups for c in g["records"][:3]])
     out = []
     for g in groups:
         top = g["records"][0]
         out.append({"entity_id": g["entity_id"], "best_score": round(g["best_score"], 4),
-                    "decision": matcher.decide(g["best_score"], ctx.model.thresholds),
+                    "decision": matcher.decide(g["best_score"], ctx.model.thresholds, sparse=sparse),
                     "records": [{**context.compact(views[c.record_id]), "score": round(c.score, 4)} for c in g["records"][:3]],
                     "why": [f"{r['text']} ({r['direction']})" for r in top.reasons]})
-    return {"candidates_scored": len(cands), "entities": out,
-            "meaning": "match: link automatically; review: needs a human; no_match: a different person"}
+    res = {"candidates_scored": len(cands), "entities": out,
+           "meaning": "match: link automatically; review: needs a human; no_match: a different person"}
+    if sparse:
+        res["limited_evidence"] = matcher.LIMITED_EVIDENCE
+    return res
 
 
 def get_entity(ctx: ToolContext, entity_id) -> dict:

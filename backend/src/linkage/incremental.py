@@ -50,9 +50,15 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
         cands = matcher.score_probe(conn, model, rec, exclude=record_id, with_reasons=5)
         groups = [g for g in matcher.group_by_entity(cands) if g["entity_id"] is not None]
         strong = [g for g in groups if g["best_score"] >= t_link]
+        sparse = matcher.is_sparse(rec)
 
         action, entity_id, best_score, review, review_reasons = "new_entity", None, None, [], {}
-        if strong:
+        if strong and sparse:
+            # a name alone cannot prove identity: keep it as its own entity and ask a person about the best candidate
+            review = [strong[0]["records"][0]]
+            review_reasons = {review[0].record_id: "sparse_record"}
+            action = "new_entity_review"
+        elif strong:
             best = strong[0]
             runner = strong[1] if len(strong) > 1 else None
             if runner is not None and best["best_score"] - runner["best_score"] < MARGIN:
@@ -107,7 +113,7 @@ def link_record(conn, model: PairModel, rec: NormalisedRecord, *, batch: str = "
         "record_id": record_id, "entity_id": entity_id, "action": action, "best_score": best_score,
         "needs_review": needs_review,
         "matches": [{"record_id": c.record_id, "entity_id": c.entity_id, "score": round(c.score, 4),
-                     "decision": matcher.decide(c.score, thresholds), "reasons": c.reasons}
+                     "decision": matcher.decide(c.score, thresholds, sparse=sparse), "reasons": c.reasons}
                     for c in cands[:5]],
         "review_with": [{"record_id": c.record_id, "entity_id": c.entity_id, "score": round(c.score, 4)} for c in review],
     }

@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from conftest import make_record
-from linkage import incremental, training
+from linkage import incremental, matcher, training
 from linkage.ingest import insert_record
 
 
@@ -107,3 +107,24 @@ def test_a_fresh_database_registers_the_shipped_artifact(conn, model):
     assert loaded.name == model.name
     assert conn.execute("SELECT name FROM model_version WHERE is_active").fetchone()[0] == model.name
     assert training.load_active_model(conn).name == model.name        # idempotent
+
+
+# ---- a record with no strong identifier --------------------------------------------------------------------------
+def test_a_record_with_only_a_name_is_never_attached_or_called_a_match(conn, model, mv):
+    full = incremental.link_record(conn, model, make_record("S1", "Rajesh", "Kumar", date(1978, 4, 9), phone="9812345678",
+                                                            street="12 Park Road", city="Pune", postal="411001"),
+                                   model_version_id=mv)
+    only_name = make_record("S2", "Rajesh", "Kumar", None, source="HOSP")
+    assert matcher.is_sparse(only_name) and not matcher.is_sparse(make_record("S3", "Rajesh", "Kumar", date(1978, 4, 9)))
+    res = incremental.link_record(conn, model, only_name, model_version_id=mv)
+    assert res["action"] != "attached" and res["entity_id"] != full["entity_id"]      # its own entity, a person decides
+    assert all(m["decision"] != "match" for m in res["matches"])
+    if res["action"] == "new_entity_review":                                           # the pair is queued with its reason
+        assert conn.execute("SELECT review_reason FROM candidate_pair WHERE needs_review").fetchone()[0] == "sparse_record"
+
+
+@pytest.mark.parametrize("score, sparse, expected", [
+    (0.95, False, "match"), (0.95, True, "review"), (0.5, True, "review"), (0.1, True, "no_match"), (0.1, False, "no_match"),
+])
+def test_decide_caps_a_sparse_probe_at_review(model, score, sparse, expected):
+    assert matcher.decide(score, model.thresholds, sparse=sparse) == expected

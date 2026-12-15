@@ -361,6 +361,14 @@ export interface components {
             matches: components["schemas"]["EntityMatch"][];
             /** Took Ms */
             took_ms: number;
+            /**
+             * Limited Evidence
+             * @description The probe has no date of birth, phone, member number, health id or street address, so no match above `review` is returned
+             * @default false
+             */
+            limited_evidence: boolean;
+            /** Note */
+            note?: string | null;
         };
         /** PairExplanation */
         PairExplanation: {

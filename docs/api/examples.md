@@ -320,6 +320,8 @@ and reasons are what to compare. Written by Ankith; the swapped day and month, t
 
 ## 8. Sparse Common-Name Probe (`John Smith`, No DOB/Phone/Address) — Wrong / Surprising Result
 
+> **Fixed after this example was written.** A probe with no date of birth, phone, member number, health id or street address is now capped at `review` and the response carries `limited_evidence: true` with a note. The result below is what the service returned before the fix.
+
 **Request**
 ```json
 {

@@ -96,6 +96,8 @@ class MatchResponse(BaseModel):
     candidates_scored: int
     matches: list[EntityMatch]
     took_ms: float
+    limited_evidence: bool = Field(False, description="The probe has no date of birth, phone, member number, health id or street address, so no match above `review` is returned")
+    note: str | None = None
 
 
 class LinkResponse(BaseModel):

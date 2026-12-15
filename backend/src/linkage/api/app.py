@@ -122,15 +122,17 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
         groups = matcher.group_by_entity(cands)[: body.limit]
         shown = [c.record_id for g in groups for c in g["records"][:5]]
         views = _views(conn, shown)
+        sparse = matcher.is_sparse(rec)
         out = []
         for g in groups:
             recs = [RecordMatch(record=views[c.record_id], score=round(c.score, 4),
-                                decision=matcher.decide(c.score, model.thresholds), blocking_passes=_pass_names(c.passes),
+                                decision=matcher.decide(c.score, model.thresholds, sparse=sparse), blocking_passes=_pass_names(c.passes),
                                 reasons=[Reason(**r) for r in c.reasons]) for c in g["records"][:5]]
             out.append(EntityMatch(entity_id=g["entity_id"], score=round(g["best_score"], 4),
-                                   decision=matcher.decide(g["best_score"], model.thresholds), records=recs))
+                                   decision=matcher.decide(g["best_score"], model.thresholds, sparse=sparse), records=recs))
         return MatchResponse(model=model.name, thresholds=model.thresholds, candidates_scored=len(cands), matches=out,
-                             took_ms=round((time.perf_counter() - t0) * 1000, 1))
+                             took_ms=round((time.perf_counter() - t0) * 1000, 1), limited_evidence=sparse,
+                             note=matcher.LIMITED_EVIDENCE if sparse else None)
 
     @app.post("/v1/records", response_model=LinkResponse, status_code=201, tags=["matching"],
               summary="Store a new record and link it to an entity (incremental linking)")

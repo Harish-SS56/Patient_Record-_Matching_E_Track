@@ -129,3 +129,12 @@ def test_telehealth_extra_field_and_high_score_bridge_in_review_queue(client, co
     assert res.status_code == 200
     q_after = client.get("/v1/review/queue?limit=10").json()
     assert q_after["total"] == 0
+
+
+def test_a_name_only_probe_is_never_a_confident_match(client):
+    client.post("/v1/records", json={**BODY, "source_record_key": "T-1"})
+    full = client.post("/v1/match", json={"record": BODY}).json()
+    assert full["matches"][0]["decision"] == "match" and full["limited_evidence"] is False and full["note"] is None
+    sparse = client.post("/v1/match", json={"record": {"given_name": "Rajesh", "family_name": "Kumar", "sex": "M"}}).json()
+    assert sparse["limited_evidence"] is True and "date of birth" in sparse["note"]
+    assert sparse["matches"] and all(m["decision"] != "match" for m in sparse["matches"])

@@ -143,13 +143,27 @@ def group_by_entity(cands: list[Candidate]) -> list[dict]:
     return out
 
 
-def decide(score: float, thresholds: dict) -> str:
-    """match: confident; review: a human should look; no_match: unlikely."""
+def is_sparse(rec: NormalisedRecord) -> bool:
+    """True when the record carries no strong identifier: no date of birth, phone, member number, external health id or street
+    address. A name (even a rare one) plus a sex or a city cannot show that two records are the same person: the model is
+    trained on pairs that mostly carry more, and on such a probe a swapped-name pair of a common name scored 0.92."""
+    return not (rec.dob or rec.phone10 or (rec.member_suffix and len(rec.member_suffix) >= 4) or rec.external_health_id
+                or rec.street)
+
+
+LIMITED_EVIDENCE = ("Too little to confirm a match: add a date of birth, phone, member number or street address. "
+                    "A record with only a name can be shortlisted but never linked automatically.")
+
+
+def decide(score: float, thresholds: dict, *, sparse: bool = False) -> str:
+    """match: confident; review: a human should look; no_match: unlikely.
+
+    A probe with no strong identifier (see is_sparse) is never `match`: the best it can be is `review`."""
     if score >= thresholds.get("t_review_high", thresholds["t_link"]):
-        return "match"
+        return "review" if sparse else "match"
     if score >= thresholds.get("t_review_low", thresholds["t_link"]):
         return "review"
     return "no_match"
 
 
-__all__ = ["Candidate", "find_candidates", "score_probe", "group_by_entity", "decide"]
+__all__ = ["Candidate", "find_candidates", "score_probe", "group_by_entity", "decide", "is_sparse", "LIMITED_EVIDENCE"]

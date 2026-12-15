@@ -15,6 +15,7 @@ const VERDICT_TEXT: Record<Verdict, string> = { same: "same person", different: 
 const REASONS: Record<string, { label: string; detail: string }> = {
   ambiguous_bridge: { label: "between two entities", detail: "A new record matched two different entities almost equally well, so it was given its own entity and queued." },
   entity_bridge: { label: "joins two entities", detail: "A new record was attached to one entity but also matches another strongly; a person should decide whether they are the same." },
+  sparse_record: { label: "only a name", detail: "A new record with no date of birth, phone, member number or address matched an existing patient by name; a name alone is never linked automatically." },
   score_in_review_band: { label: "plausible but below the link threshold", detail: "A new record was close to an existing entity but not close enough to join it." },
 };
 

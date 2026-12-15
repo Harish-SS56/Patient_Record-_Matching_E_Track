@@ -7,11 +7,14 @@
   almost nothing to separate them. The system routes such cases to review instead of pretending to know.
 * **Records with many missing fields** (no date of birth, no phone, no address) are the main source of false negatives; the
   blocking passes do not reach all of them (blocking recall 99.4%).
-* **A probe with only a common name can come back as a confident match.** `POST /v1/match` with just "John Smith" and a sex
-  returned a `match` (score 0.917) against "smith johnny": the swapped-name feature adds a large positive effect and every
-  other field is missing, so nothing contradicts it (`api/examples.md`, example 8). A probe with so little identifying
-  information should be capped at `review`; this cap has not been implemented, so for now the reasons shown with the result
-  are the safeguard.
+* **A record with only a name is never called a confident match (fixed, with a measured boundary).** `POST /v1/match` with just
+  "John Smith" and a sex used to return a `match` (score 0.917): the swapped-name feature adds a large positive effect and every
+  other field is missing, so nothing contradicts it (`api/examples.md`, example 8). A probe with no date of birth, phone, member
+  number, health id or street address is now capped at `review`, the response says `limited_evidence`, and the incremental
+  linker keeps such a record as its own entity and queues the best candidate (`review_reason: sparse_record`) instead of
+  attaching it. The same weakness exists one level down and was measured but not capped: a stored record with no strong field
+  can still be matched by a probe that has them. On dev this affects 79 of 25,469 confident pairs and 77 of them are correct
+  (97.5%), so capping them in batch would add review work for little gain.
 * **Calibration is per partition distribution.** Candidate pairs from blocking are about 23% positive in training and 48% in
   calibration, so probabilities are calibrated for the blocked-pair distribution, not for random pairs.
 * **Incremental linking is deliberately conservative.** A new record that bridges two existing entities joins one of them and

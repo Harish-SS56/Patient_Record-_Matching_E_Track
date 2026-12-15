@@ -806,6 +806,23 @@
           "took_ms": {
             "type": "number",
             "title": "Took Ms"
+          },
+          "limited_evidence": {
+            "type": "boolean",
+            "title": "Limited Evidence",
+            "description": "The probe has no date of birth, phone, member number, health id or street address, so no match above `review` is returned",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "type": "object",

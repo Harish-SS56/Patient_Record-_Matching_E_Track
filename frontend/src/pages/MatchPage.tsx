@@ -160,6 +160,11 @@ export default function MatchPage({ onOpenEntity }: { onOpenEntity: (id: number)
               {match.data.candidates_scored} candidate records scored in {match.data.took_ms} ms · match at ≥{" "}
               {String(match.data.thresholds.t_review_high)}, review at ≥ {String(match.data.thresholds.t_review_low)}
             </p>
+            {match.data.limited_evidence && match.data.note && (
+              <Card className="border-amber-300 bg-amber-50">
+                <p className="text-sm text-amber-900"><b>Limited evidence.</b> {match.data.note}</p>
+              </Card>
+            )}
             {relevant.length === 0 && (
               <Card>No likely match found: this looks like a new patient. Use “Add as new record” to store it.</Card>
             )}
