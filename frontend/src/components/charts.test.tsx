@@ -1,22 +1,34 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { heat, Kpi } from "./charts";
+import { contrast } from "../lib/contrast";
+import { COLORS, heat, Kpi } from "./charts";
 
 describe("heat", () => {
-  it("runs from a light to a dark blue as the value rises", () => {
-    const channel = (v: number) => Number(/rgb\((\d+),/.exec(heat(v).background)![1]);
+  const channel = (v: number) => Number(/rgb\((\d+),/.exec(heat(v).background)![1]);
+
+  it("runs from a light to a dark cell as the value rises", () => {
     expect(channel(0)).toBeGreaterThan(channel(50));
     expect(channel(50)).toBeGreaterThan(channel(100));
   });
 
-  it("flips the text to white on dark cells so it stays readable", () => {
-    expect(heat(10).color).toBe("#0f172a");
-    expect(heat(90).color).toBe("#fff");
+  it("keeps the text readable on every cell, from 0% to 100%", () => {
+    for (let v = 0; v <= 100; v++) {
+      const { background, color } = heat(v);
+      expect(contrast(color, background), `${v}%`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("clamps values outside 0 to 100", () => {
     expect(heat(-30)).toEqual(heat(0));
     expect(heat(250)).toEqual(heat(100));
+  });
+});
+
+describe("chart colours", () => {
+  it("stand out from the white card they sit on (3:1 for graphical marks)", () => {
+    for (const [name, hex] of Object.entries(COLORS)) {
+      expect(contrast(hex, "#ffffff"), name).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

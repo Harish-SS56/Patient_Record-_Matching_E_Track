@@ -25,6 +25,13 @@ def test_health_and_version(client):
     assert v["model"]["name"] and "git_sha" in v and "t_link" in v["thresholds"]
 
 
+def test_health_says_so_when_the_database_schema_is_behind(client, monkeypatch):
+    from linkage import db
+    monkeypatch.setattr(db, "pending_migrations", lambda conn, directory=None: ["0099_future.sql"])
+    r = client.get("/health")
+    assert r.status_code == 503 and "linkage migrate" in r.json()["detail"] and "0099_future.sql" in r.json()["detail"]
+
+
 def test_openapi_lists_the_contract(client):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ("/v1/match", "/v1/records", "/v1/review/queue", "/v1/review/decisions", "/health", "/version"):

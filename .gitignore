@@ -26,3 +26,9 @@ Thumbs.db
 # build output
 frontend/dist/
 *.egg-info/
+
+# browser test output and local server logs
+frontend/e2e/screenshots/
+frontend/test-results/
+frontend/playwright-report/
+.tmp_*.log

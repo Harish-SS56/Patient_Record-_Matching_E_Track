@@ -7,7 +7,7 @@ import psycopg
 import pytest
 
 from conftest import make_record
-from linkage import blocking, matcher
+from linkage import blocking, db, matcher
 from linkage.ingest import insert_record
 
 
@@ -143,3 +143,9 @@ def test_kickoff_source_and_external_health_id_migration(conn):
         (min(id1, id2), max(id1, id2)),
     ).fetchone()
     assert row is not None and (row[0] & blocking.PASS_BITS["B9"]) != 0
+
+
+def test_pending_migrations_lists_files_the_database_has_not_recorded(conn, tmp_path):
+    assert db.pending_migrations(conn) == []                                  # the test database is fully migrated
+    (tmp_path / "9998_extra.sql").write_text("SELECT 1;", encoding="utf-8")
+    assert db.pending_migrations(conn, tmp_path) == ["9998_extra.sql"]

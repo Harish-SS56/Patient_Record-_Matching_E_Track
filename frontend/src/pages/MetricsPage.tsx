@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, type AiExperiment, type DevReport, type Robustness, type Stats } from "../api/client";
 import { ChartCard, COLORS, HBars, heat, IntervalChart, Kpi, LineChart, type IntervalRow } from "../components/charts";
-import { Card, ErrorNote } from "../components/ui";
+import { Card, ErrorNote, Notice, PageHeader, Skeleton } from "../ui";
+import { cn } from "../lib/cn";
 import { f4, int, pct, titleCase } from "../lib/format";
 
 const VIEWS = ["Overview", "Accuracy", "Robustness", "AI copilot"] as const;
@@ -56,7 +57,7 @@ function Overview({ stats }: { stats: Stats }) {
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-0.5 text-xs">
             <thead>
-              <tr className="text-left text-slate-500">
+              <tr className="text-left text-ink-600">
                 <th className="px-2 py-1 font-medium">source</th>
                 {fields.map((f) => (
                   <th key={f} className="px-1 py-1 text-center font-medium">{FIELD_LABEL[f] ?? f}</th>
@@ -66,7 +67,7 @@ function Overview({ stats }: { stats: Stats }) {
             <tbody>
               {stats.sources.map((s) => (
                 <tr key={s.source}>
-                  <td className="whitespace-nowrap px-2 py-1 font-medium text-slate-800">{s.source} <span className="font-normal text-slate-500">{int(s.records)}</span></td>
+                  <td className="whitespace-nowrap px-2 py-1 font-medium text-ink-800">{s.source} <span className="font-normal text-ink-600">{int(s.records)}</span></td>
                   {fields.map((f) => (
                     <td key={f} className="rounded px-1 py-1.5 text-center tabular-nums" style={heat(s.completeness[f])}>
                       {s.completeness[f].toFixed(0)}%
@@ -213,7 +214,7 @@ function Accuracy({ r }: { r: DevReport }) {
             table={{ head: ["cause", "pairs"], rows: Object.entries(ea.fn_by_cause) }}
           >
             <HBars color={COLORS.orange} rows={Object.entries(ea.fn_by_cause).map(([k, v]) => ({ label: titleCase(k), value: v }))} />
-            <h4 className="mb-1 mt-4 text-sm font-medium text-slate-800">Wrong merges ({ea.false_positive_pairs} pairs)</h4>
+            <h4 className="mb-1 mt-4 text-sm font-medium text-ink-800">Wrong merges ({ea.false_positive_pairs} pairs)</h4>
             <HBars color={COLORS.aqua} rows={Object.entries(ea.fp_by_lookalike).map(([k, v]) => ({ label: titleCase(k), value: v }))} />
           </ChartCard>
         )}
@@ -244,9 +245,9 @@ function RobustnessView({ rb }: { rb: Robustness }) {
       >
         <IntervalChart rows={rows} domain={[0.86, 1]} format={(v) => pct(v, 1)} label="Pairwise F1 on datasets with increasing noise" />
       </ChartCard>
-      <Card className="text-sm text-slate-600">
+      <Card className="text-sm text-ink-600">
         Each dataset is generated with a different random seed, so none of its people appear in the training data. Intervals are 95% block-bootstrap.
-        Reproduce with <code className="rounded bg-slate-100 px-1">python -m linkage robustness</code>.
+        Reproduce with <code className="rounded bg-ink-100 px-1">python -m linkage robustness</code>.
       </Card>
     </div>
   );
@@ -288,10 +289,9 @@ function AiView({ ex }: { ex: AiExperiment }) {
         <IntervalChart rows={rows} domain={[0.5, 1]} format={(v) => pct(v, 0)} label="Accuracy on uncertain pairs for the matching model and four copilot variants" legend={false} />
       </ChartCard>
       {failed > 0 && (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          {failed} copilot requests failed ({Object.values(ex.variants).flatMap((v) => v.error_samples ?? [])[0] ?? "API error"}). Those rows cover only the pairs that
-          completed. Re-run <code>python -m linkage assistant-eval</code> once the account has credit; finished requests are cached.
-        </p>
+        <Notice tone="warn" title="Some copilot requests failed">
+          {failed} requests failed ({Object.values(ex.variants).flatMap((v) => v.error_samples ?? [])[0] ?? "API error"}). Those rows cover only the pairs that completed. Re-run <code className="font-mono">python -m linkage assistant-eval</code> once the account has credit; finished requests are cached.
+        </Notice>
       )}
       <ChartCard
         title="Why the copilot only advises"
@@ -309,7 +309,7 @@ function AiView({ ex }: { ex: AiExperiment }) {
           }))}
         />
       </ChartCard>
-      <Card className="text-sm text-slate-600">
+      <Card className="text-sm text-ink-600">
         {ex.errors_by_region.true_pairs_scored_below_band} true pairs score below the review band and {ex.errors_by_region.false_pairs_scored_above_band} wrong
         pairs score above it, where no reviewer looks. Reviewing helps, but it cannot fix those.
       </Card>
@@ -322,33 +322,36 @@ export default function MetricsPage() {
   const q = useQuery({ queryKey: ["metrics"], queryFn: api.metrics });
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats });
   const m = q.data;
+  const loading = <div className="space-y-4"><Skeleton className="h-28 w-full" /><Skeleton className="h-64 w-full" /></div>;
+  const none = (text: ReactNode) => <Card className="text-sm text-ink-600">{text}</Card>;
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label="Metric views" className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
+    <>
+      <PageHeader title="Metrics" description="How the system is doing: what is in the database and how well the model finds the same person across sources. Figures come from the held-out development partition." />
+      <div role="tablist" aria-label="Metric views" className="mb-5 inline-flex flex-wrap gap-1 rounded-xl bg-ink-100 p-1 text-sm">
         {VIEWS.map((v) => (
           <button
             key={v}
             role="tab"
+            id={`tab-${v}`}
             aria-selected={view === v}
+            aria-controls="metrics-panel"
             onClick={() => setView(v)}
-            className={`rounded-md px-3 py-1 ${view === v ? "bg-white font-medium text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+            className={cn("rounded-lg px-3.5 py-1.5 font-medium transition-colors", view === v ? "bg-white text-ink-950 shadow-card" : "text-ink-700 hover:text-ink-950")}
           >
             {v}
           </button>
         ))}
       </div>
-      <ErrorNote error={q.error ?? stats.error} />
-      {view === "Overview" && (stats.data ? <Overview stats={stats.data} /> : <Card>Loading…</Card>)}
-      {view === "Accuracy" &&
-        (m?.dev_report ? (
-          <Accuracy r={m.dev_report} />
-        ) : (
-          <Card className="text-sm text-slate-600">No evaluation report found. Run <code>python -m linkage evaluate --partition dev</code>.</Card>
-        ))}
-      {view === "Robustness" &&
-        (m?.robustness ? <RobustnessView rb={m.robustness} /> : <Card className="text-sm text-slate-600">No robustness study found. Run <code>python -m linkage robustness</code>.</Card>)}
-      {view === "AI copilot" &&
-        (m?.ai_experiment ? <AiView ex={m.ai_experiment} /> : <Card className="text-sm text-slate-600">No copilot experiment found. Run <code>python -m linkage assistant-eval</code> (needs an Anthropic API key).</Card>)}
-    </div>
+      <ErrorNote error={q.error ?? stats.error} className="mb-4" />
+      <div role="tabpanel" id="metrics-panel" aria-labelledby={`tab-${view}`}>
+        {view === "Overview" && (stats.data ? <Overview stats={stats.data} /> : loading)}
+        {view === "Accuracy" &&
+          (q.isLoading ? loading : m?.dev_report ? <Accuracy r={m.dev_report} /> : none(<>No evaluation report found. Run <code className="font-mono">python -m linkage evaluate --partition dev</code>.</>))}
+        {view === "Robustness" &&
+          (q.isLoading ? loading : m?.robustness ? <RobustnessView rb={m.robustness} /> : none(<>No robustness study found. Run <code className="font-mono">python -m linkage robustness</code>.</>))}
+        {view === "AI copilot" &&
+          (q.isLoading ? loading : m?.ai_experiment ? <AiView ex={m.ai_experiment} /> : none(<>No copilot experiment found. Run <code className="font-mono">python -m linkage assistant-eval</code> (needs a language-model key).</>))}
+      </div>
+    </>
   );
 }

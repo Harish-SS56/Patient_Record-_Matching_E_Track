@@ -17,7 +17,6 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from psycopg_pool import ConnectionPool
 
 from .. import __version__, auth, config, db, incremental, matcher, training
@@ -45,6 +44,7 @@ from .schemas import (
     ReviewItem,
     ReviewQueue,
 )
+from .spa import SPAStaticFiles
 
 RECORD_SQL = """
 SELECT r.record_id, s.code, r.source_record_key, r.given_norm, r.family_norm, r.middle_initial, r.dob, r.sex,
@@ -155,9 +155,11 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
     def health(request: Request):
         try:
             with db.connect(request.app.state.database_url, autocommit=True) as conn:     # a fresh connection: the pool may hide an outage
-                conn.execute("SELECT 1")
+                pending = db.pending_migrations(conn)
         except psycopg.Error as exc:
             raise HTTPException(503, f"database unavailable: {exc.__class__.__name__}") from exc
+        if pending:       # serving against an old schema fails request by request with opaque errors; say so once, here
+            raise HTTPException(503, f"database schema is behind: run `python -m linkage migrate` ({len(pending)} pending, next {pending[0]})")
         return {"status": "ok", "model_loaded": request.app.state.model is not None}
 
     @app.get("/version", tags=["ops"])
@@ -287,7 +289,7 @@ def create_app(database_url: str | None = None, model_dir: Path | None = None) -
     app.include_router(assistant_routes.router)
 
     if config.FRONTEND_DIST.exists():
-        app.mount("/", StaticFiles(directory=config.FRONTEND_DIST, html=True), name="ui")
+        app.mount("/", SPAStaticFiles(directory=config.FRONTEND_DIST, html=True), name="ui")
     return app
 
 

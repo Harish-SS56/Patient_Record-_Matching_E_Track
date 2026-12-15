@@ -1,11 +1,15 @@
 import { useId, useState, type ReactNode } from "react";
-import { Card } from "./ui";
+import { Card } from "../ui";
 
-/** Categorical slots from the validated default palette (blue, orange, aqua), plus neutrals for baselines. */
-export const COLORS = { blue: "#257de0", orange: "#f47230", aqua: "#00b894", gray: "#8a94a3", ink: "#334155" };
+/**
+ * Categorical chart colours (blue, orange, teal), checked with the dataviz validator: lightness band, chroma floor, colour-blind
+ * separation and 3:1 against white all pass. `gray` and `ink` are neutrals for baselines and annotations. They mirror the
+ * `--color-chart-*` tokens in index.css; `src/styles/tokens.test.ts` fails if the two drift apart.
+ */
+export const COLORS = { blue: "#2f6bd1", orange: "#c2570c", aqua: "#088f83", gold: "#8a6f00", violet: "#6b4fd8", gray: "#6c8a9b", ink: "#2b4e63" };
 
-const GRID = "#e2e8f0";
-const AXIS_TEXT = "#64748b";
+const GRID = "#d3e0e7";
+const AXIS_TEXT = "#40657a";
 
 /** Round tick values (0.2, 0.4, … or 50, 100, …) inside [lo, hi], about n of them. */
 function ticks(lo: number, hi: number, n = 5): number[] {
@@ -26,7 +30,7 @@ function TipBox({ tip, w, h }: { tip: Tip; w: number; h: number }) {
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-md"
+      className="pointer-events-none absolute z-10 rounded-md border border-line bg-white px-2.5 py-1.5 text-xs shadow-md"
       style={{
         left: `${(tip.x / w) * 100}%`,
         top: `${(tip.y / h) * 100}%`,
@@ -42,7 +46,7 @@ function TipBox({ tip, w, h }: { tip: Tip; w: number; h: number }) {
 export function Legend({ items }: { items: { name: string; color: string; dashed?: boolean }[] }) {
   if (items.length < 2) return null;
   return (
-    <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-700" aria-label="Legend">
+    <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-700" aria-label="Legend">
       {items.map((it) => (
         <li key={it.name} className="flex items-center gap-1.5">
           <svg width="18" height="8" aria-hidden>
@@ -71,16 +75,16 @@ export function ChartCard({
 }) {
   return (
     <Card className={className}>
-      <h3 className="font-medium text-slate-900">{title}</h3>
-      {takeaway && <p className="mb-2 mt-0.5 text-sm text-slate-600">{takeaway}</p>}
+      <h3 className="font-medium text-ink-900">{title}</h3>
+      {takeaway && <p className="mb-2 mt-0.5 text-sm text-ink-600">{takeaway}</p>}
       {children}
       {table && (
-        <details className="mt-2 text-xs text-slate-600">
-          <summary className="cursor-pointer select-none text-slate-500">Show as a table</summary>
+        <details className="mt-2 text-xs text-ink-600">
+          <summary className="cursor-pointer select-none text-ink-600">Show as a table</summary>
           <div className="mt-1 max-h-56 overflow-auto">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="text-left text-slate-500">
+                <tr className="text-left text-ink-600">
                   {table.head.map((h) => (
                     <th key={h} className="py-0.5 pr-3 font-medium">{h}</th>
                   ))}
@@ -88,7 +92,7 @@ export function ChartCard({
               </thead>
               <tbody>
                 {table.rows.map((r, i) => (
-                  <tr key={i} className="border-t border-slate-100">
+                  <tr key={i} className="border-t border-ink-100">
                     {r.map((c, j) => (
                       <td key={j} className="py-0.5 pr-3 tabular-nums">{c}</td>
                     ))}
@@ -211,9 +215,9 @@ export function LineChart({
                   y: m.t + 28,
                   content: (
                     <div>
-                      <div className="mb-0.5 font-medium text-slate-900">{xLabel}: {xFormat(anchor.x)}</div>
+                      <div className="mb-0.5 font-medium text-ink-900">{xLabel}: {xFormat(anchor.x)}</div>
                       {hits.map(({ s, p }) => (
-                        <div key={s.name} className="flex items-center gap-1.5 text-slate-700">
+                        <div key={s.name} className="flex items-center gap-1.5 text-ink-700">
                           <span className="inline-block h-2 w-2 rounded-full" style={{ background: s.color }} />
                           {s.name}: <span className="tabular-nums">{yFormat(p.y)}</span>
                         </div>
@@ -273,8 +277,8 @@ export function IntervalChart({
           ))}
           {rows.map((r, i) => (
             <g key={r.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={0} y={i * rowH} width={W} height={rowH} fill={hover === i ? "#f1f5f9" : "transparent"} />
-              <text x={0} y={i * rowH + rowH / 2 + (r.sub ? -2 : 4)} fontSize="12" fill="#1e293b">{r.label}</text>
+              <rect x={0} y={i * rowH} width={W} height={rowH} fill={hover === i ? "#eaf1f4" : "transparent"} />
+              <text x={0} y={i * rowH + rowH / 2 + (r.sub ? -2 : 4)} fontSize="12" fill="#10283a">{r.label}</text>
               {r.sub && <text x={0} y={i * rowH + rowH / 2 + 12} fontSize="10.5" fill={AXIS_TEXT}>{r.sub}</text>}
               {r.items.map((it, k) => {
                 const cy = i * rowH + (r.items.length === 1 ? rowH / 2 : rowH / 2 + (k - (r.items.length - 1) / 2) * 15);
@@ -284,7 +288,7 @@ export function IntervalChart({
                       <line x1={sx(it.lo)} x2={sx(it.hi)} y1={cy} y2={cy} stroke={it.color} strokeWidth="2" strokeLinecap="round" opacity="0.55" />
                     )}
                     <circle cx={sx(it.value)} cy={cy} r="4.5" fill={it.color} stroke="#fff" strokeWidth="2" />
-                    <text x={sx(it.hi ?? it.value) + 9} y={cy + 4} fontSize="11" fill="#1e293b" className="tabular-nums">{format(it.value)}</text>
+                    <text x={sx(it.hi ?? it.value) + 9} y={cy + 4} fontSize="11" fill="#10283a" className="tabular-nums">{format(it.value)}</text>
                   </g>
                 );
               })}
@@ -301,12 +305,12 @@ export function IntervalChart({
                   y: hover! * rowH + rowH / 2,
                   content: (
                     <div>
-                      <div className="mb-0.5 font-medium text-slate-900">{row.label}</div>
+                      <div className="mb-0.5 font-medium text-ink-900">{row.label}</div>
                       {row.items.map((it) => (
-                        <div key={it.series} className="flex items-center gap-1.5 text-slate-700">
+                        <div key={it.series} className="flex items-center gap-1.5 text-ink-700">
                           <span className="inline-block h-2 w-2 rounded-full" style={{ background: it.color }} />
                           {it.series}: <span className="tabular-nums">{format(it.value)}</span>
-                          {it.lo != null && it.hi != null && <span className="text-slate-500 tabular-nums">[{format(it.lo)}, {format(it.hi)}]</span>}
+                          {it.lo != null && it.hi != null && <span className="text-ink-600 tabular-nums">[{format(it.lo)}, {format(it.hi)}]</span>}
                         </div>
                       ))}
                     </div>
@@ -337,11 +341,11 @@ export function HBars({
     <ul className="space-y-1.5 text-sm">
       {rows.map((r) => (
         <li key={r.label} className="grid grid-cols-[minmax(8rem,14rem)_1fr_auto] items-center gap-3" title={r.note ?? `${r.label}: ${format(r.value)}`}>
-          <span className="leading-tight text-slate-700">{r.label}</span>
-          <span className="h-3 rounded-r-[4px] bg-slate-100">
+          <span className="leading-tight text-ink-700">{r.label}</span>
+          <span className="h-3 rounded-r-[4px] bg-ink-100">
             <span className="block h-3 rounded-r-[4px]" style={{ width: `${Math.max(1, (r.value / top) * 100)}%`, background: color }} />
           </span>
-          <span className="w-16 text-right tabular-nums text-slate-800">{format(r.value)}</span>
+          <span className="w-16 text-right tabular-nums text-ink-800">{format(r.value)}</span>
         </li>
       ))}
     </ul>
@@ -350,19 +354,28 @@ export function HBars({
 
 export function Kpi({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
-      {sub && <div className="text-xs text-slate-500">{sub}</div>}
+    <div className="rounded-xl border border-line bg-white p-4 shadow-card">
+      <div className="text-xs uppercase tracking-wide text-ink-600">{label}</div>
+      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-ink-900">{value}</div>
+      {sub && <div className="text-xs text-ink-600">{sub}</div>}
     </div>
   );
 }
 
-/** A cell shaded on a single blue ramp; the text flips to white on dark cells so it stays readable. */
+/**
+ * A cell shaded on one teal ramp, light to dark. The ramp skips the middle tones on purpose: dark text needs a light cell and
+ * white text a dark one, and in the middle neither reaches 4.5:1. `charts.test.tsx` checks every value from 0 to 100.
+ */
+const RAMP = {
+  light: { from: [238, 249, 248], to: [116, 204, 195] }, // brand-50 to brand-300, with dark text
+  dark: { from: [14, 98, 92], to: [11, 63, 60] }, // brand-700 to brand-900, with white text
+};
+const mix = (a: number[], b: number[], t: number) => a.map((c, i) => Math.round(c + (b[i] - c) * t));
+
 export function heat(value: number): { background: string; color: string } {
   const t = Math.min(Math.max(value / 100, 0), 1);
-  const from = [204, 227, 253];
-  const to = [14, 61, 126];
-  const rgb = from.map((c, i) => Math.round(c + (to[i] - c) * t));
-  return { background: `rgb(${rgb.join(",")})`, color: t > 0.55 ? "#fff" : "#0f172a" };
+  const dark = t > 0.5;
+  const ramp = dark ? RAMP.dark : RAMP.light;
+  const rgb = mix(ramp.from, ramp.to, dark ? (t - 0.5) * 2 : t * 2);
+  return { background: `rgb(${rgb.join(",")})`, color: dark ? "#ffffff" : "#0a1d27" };
 }

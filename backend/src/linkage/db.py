@@ -46,6 +46,13 @@ def migrate(conn: psycopg.Connection, directory: Path | None = None) -> list[str
     return applied
 
 
+def pending_migrations(conn: psycopg.Connection, directory: Path | None = None) -> list[str]:
+    """Names of migrations that exist on disk but are not recorded in the database (everything, for a database never migrated)."""
+    exists = conn.execute("SELECT to_regclass('public.schema_migration') IS NOT NULL").fetchone()[0]
+    done = {r[0] for r in conn.execute("SELECT name FROM schema_migration").fetchall()} if exists else set()
+    return [p.name for p in migration_files(directory) if p.name not in done]
+
+
 def reset_schema(conn: psycopg.Connection) -> None:
     """Drop everything in the public schema. Used by tests and `linkage reset` only."""
     with conn.transaction():

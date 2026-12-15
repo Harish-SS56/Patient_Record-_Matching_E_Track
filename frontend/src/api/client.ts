@@ -129,9 +129,18 @@ export interface Stats {
   thresholds: Record<string, number> | null;
 }
 
+export interface ProviderStatus {
+  name: string;
+  label: string;
+  model: string;
+  /** Above zero while the provider is skipped after a quota, authentication or rate-limit failure. */
+  cooling_down_seconds: number;
+}
 export interface AssistantStatus {
   enabled: boolean;
-  provider?: string;
+  provider?: string | null;
+  /** The failover chain, first choice first. */
+  providers?: ProviderStatus[];
   copilot_model: string;
   agent_model: string;
   doc_chunks: number;
@@ -167,44 +176,120 @@ export interface ChatMessage {
   content: string;
 }
 
+export type AuthConfig = Schemas["AuthConfig"];
+export type User = Schemas["UserOut"];
+export type Login = Schemas["LoginOut"];
+export type Role = "viewer" | "reviewer" | "admin";
+
+/** `network`: the request never got an answer. `timeout`: it took longer than the limit. `http`: the server answered with an error. */
+export type ErrorKind = "network" | "timeout" | "http";
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+    /** The server's `X-Request-ID`, quoted to whoever runs the server so the log line can be found. */
+    public requestId: string | null = null,
+    public kind: ErrorKind = "http",
+  ) {
     super(message);
+    this.name = "ApiError";
   }
 }
 
-// An access token is only needed when the server was started with API_TOKEN. It is kept for the browser session, never in the bundle.
+/** The address of the API. Empty when the UI is served by the API itself (same origin); set VITE_API_BASE when it is hosted apart. */
+export const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/+$/, "");
+export const apiUrl = (path: string) => `${API_BASE}${path}`;
+
+// The sign-in token (or the shared API token) lives for the browser session only and is never part of the bundle.
 const TOKEN_KEY = "api_token";
-export const authEvents = new EventTarget();
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
 export const setToken = (token: string | null) => (token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY));
 const authHeaders = (): Record<string, string> => {
   const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
-const noteAuth = (res: Response) => {
-  if (res.status === 401) authEvents.dispatchEvent(new Event("required"));
-};
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { headers: { "Content-Type": "application/json", ...authHeaders() }, ...init });
-  if (!res.ok) {
-    noteAuth(res);
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
-    } catch {
-      /* keep statusText */
-    }
-    throw new ApiError(res.status, detail);
+/** Fired when the server refuses the credential this browser holds (or none). `detail.hadToken` says which. */
+export const authEvents = new EventTarget();
+
+function describeDetail(detail: unknown, fallback: string): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {          // FastAPI validation errors: [{ loc: ["body", "dob"], msg: "..." }]
+    const parts = detail.map((d) => {
+      const where = Array.isArray(d?.loc) ? d.loc.filter((x: unknown) => x !== "body").join(".") : "";
+      return where ? `${where}: ${d?.msg ?? "invalid"}` : String(d?.msg ?? "invalid");
+    });
+    if (parts.length) return parts.join("; ");
   }
-  return res.json() as Promise<T>;
+  return fallback;
 }
 
-const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+async function toApiError(res: Response, wasAuthenticated: boolean): Promise<ApiError> {
+  let message = res.statusText || `Request failed (${res.status})`;
+  let requestId = res.headers.get("X-Request-ID");
+  try {
+    const body = await res.json();
+    message = describeDetail(body?.detail, message);
+    requestId = requestId ?? body?.request_id ?? null;
+  } catch {
+    /* not JSON: keep the status text */
+  }
+  if (res.status === 429) {
+    const wait = res.headers.get("Retry-After");
+    message = `${message}${wait ? ` (try again in ${Math.ceil(Number(wait) / 60)} min)` : ""}`;
+  }
+  if (res.status === 401 && wasAuthenticated) {
+    authEvents.dispatchEvent(new CustomEvent("unauthorized", { detail: { hadToken: !!getToken() } }));
+  }
+  return new ApiError(res.status, message, requestId);
+}
+
+interface SendOptions extends Omit<RequestInit, "headers"> {
+  /** Send the credential and treat a 401 as an expired session. False for the sign-in call itself. */
+  auth?: boolean;
+  timeoutMs?: number;
+}
+
+/** One place for every call: base URL, credential, a time limit, and errors that explain themselves. */
+async function send(path: string, { auth = true, timeoutMs = 30_000, signal, ...init }: SendOptions = {}): Promise<Response> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onCallerAbort = () => controller.abort();
+  signal?.addEventListener("abort", onCallerAbort);
+  try {
+    const res = await fetch(apiUrl(path), {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(auth ? authHeaders() : {}) },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw await toApiError(res, auth);
+    return res;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (signal?.aborted) throw e;          // the caller cancelled: not an error to report
+    if (timedOut) throw new ApiError(0, "The server took too long to answer. Try again.", null, "timeout");
+    throw new ApiError(0, "Cannot reach the server. Check the connection and try again.", null, "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCallerAbort);
+  }
+}
+
+async function request<T>(path: string, init?: SendOptions): Promise<T> {
+  return (await send(path, init)).json() as Promise<T>;
+}
+
+const post = (body: unknown, extra: SendOptions = {}): SendOptions => ({ method: "POST", body: JSON.stringify(body), ...extra });
 
 export const api = {
+  authConfig: () => request<AuthConfig>("/v1/auth/config", { auth: false }),
+  login: (username: string, password: string) => request<Login>("/v1/auth/login", post({ username, password }, { auth: false })),
+  me: () => request<User>("/v1/auth/me"),
   match: (record: RecordIn, limit = 10) => request<Schemas["MatchResponse"]>("/v1/match", post({ record, limit })),
   addRecord: (record: RecordIn) => request<Schemas["LinkResponse"]>("/v1/records", post(record)),
   queue: (limit: number, offset: number) =>
@@ -223,23 +308,8 @@ export const api = {
 
 /** Stream a chat answer: server-sent events over a POST, parsed as they arrive. Resolves when the stream ends. */
 export async function chatStream(messages: ChatMessage[], onEvent: (e: ChatEvent) => void, signal?: AbortSignal): Promise<void> {
-  const res = await fetch("/v1/assistant/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ messages }),
-    signal,
-  });
-  if (!res.ok || !res.body) {
-    noteAuth(res);
-    let detail = res.statusText;
-    try {
-      const body = await res.json();
-      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
-    } catch {
-      /* keep statusText */
-    }
-    throw new ApiError(res.status, detail);
-  }
+  const res = await send("/v1/assistant/chat", { ...post({ messages }), signal, timeoutMs: 180_000 });
+  if (!res.body) throw new ApiError(res.status, "The server sent no answer.");
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

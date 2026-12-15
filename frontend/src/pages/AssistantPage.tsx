@@ -1,11 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
+import { Bot, Send, Square, Stethoscope, User as UserIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, chatStream, type ChatEvent } from "../api/client";
 import { Markdown } from "../components/ai";
-import { Card } from "../components/ui";
+import { cn } from "../lib/cn";
+import { Badge, Button, Card, Notice, PageHeader, Textarea } from "../ui";
 
 type ToolCall = { id: string; name: string; input: Record<string, unknown>; ok?: boolean; summary?: string; output?: unknown };
-type Msg = { id: number; role: "user" | "assistant"; content: string; tools: ToolCall[]; state: "streaming" | "done" | "error"; error?: string; usage?: { tool_calls: number; input_tokens: number; output_tokens: number } };
+type Msg = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  tools: ToolCall[];
+  state: "streaming" | "done" | "error";
+  error?: string;
+  usage?: { tool_calls: number; input_tokens: number; output_tokens: number };
+};
 
 const TOOL_LABEL: Record<string, string> = {
   search_patients: "Searched patients",
@@ -30,20 +40,20 @@ const SUGGESTIONS = [
 function ToolChip({ t }: { t: ToolCall }) {
   const state = t.ok === undefined ? "running" : t.ok ? "ok" : "failed";
   return (
-    <details className="group rounded-md border border-slate-200 bg-slate-50 text-xs">
-      <summary className="flex cursor-pointer select-none items-center gap-2 px-2 py-1">
-        <span className={`h-2 w-2 rounded-full ${state === "running" ? "animate-pulse bg-amber-500" : state === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} aria-hidden />
-        <span className="font-medium text-slate-800">{TOOL_LABEL[t.name] ?? t.name}</span>
-        <span className="truncate text-slate-500">{state === "running" ? "working…" : t.summary}</span>
+    <details className="group rounded-lg border border-line bg-subtle/60 text-xs">
+      <summary className="flex cursor-pointer select-none items-center gap-2 px-2.5 py-1.5">
+        <span className={cn("size-2 shrink-0 rounded-full", state === "running" ? "animate-pulse bg-warn-mid" : state === "ok" ? "bg-ok-mid" : "bg-bad-mid")} aria-hidden />
+        <span className="font-medium text-ink-900">{TOOL_LABEL[t.name] ?? t.name}</span>
+        <span className="truncate text-ink-600">{state === "running" ? "working…" : t.summary}</span>
         <span className="sr-only">{state}</span>
       </summary>
-      <div className="space-y-1 border-t border-slate-200 px-2 py-1.5">
-        <div className="text-slate-500">tool <code>{t.name}</code> with</div>
-        <pre className="overflow-x-auto rounded bg-white p-1.5">{JSON.stringify(t.input, null, 2)}</pre>
+      <div className="space-y-1 border-t border-line px-2.5 py-2">
+        <div className="text-ink-600">tool <code className="font-mono">{t.name}</code> with</div>
+        <pre className="overflow-x-auto rounded bg-white p-2 font-mono text-ink-800">{JSON.stringify(t.input, null, 2)}</pre>
         {t.output !== undefined && (
           <>
-            <div className="text-slate-500">result</div>
-            <pre className="max-h-48 overflow-auto rounded bg-white p-1.5">{JSON.stringify(t.output, null, 2).slice(0, 4000)}</pre>
+            <div className="text-ink-600">result</div>
+            <pre className="max-h-48 overflow-auto rounded bg-white p-2 font-mono text-ink-800">{JSON.stringify(t.output, null, 2).slice(0, 4000)}</pre>
           </>
         )}
       </div>
@@ -60,10 +70,12 @@ export default function AssistantPage() {
   const nextId = useRef(1);
   const busy = msgs.some((m) => m.state === "streaming");
   const enabled = status.data?.enabled ?? false;
+  const chain = status.data?.providers ?? [];
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs]);
+  useEffect(() => () => abort.current?.abort(), []);
 
   const patch = (id: number, fn: (m: Msg) => Msg) => setMsgs((all) => all.map((m) => (m.id === id ? fn(m) : m)));
 
@@ -95,59 +107,81 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <PageHeader
+        title="Assistant"
+        description="Ask about patients, matches or the system. It looks things up with read-only tools and shows each step."
+        actions={
+          status.data?.enabled && chain.length > 0 ? (
+            <Badge tone="brand" icon={Stethoscope}>
+              {chain[0].label} · {chain[0].model}
+              {chain.length > 1 && ` (+${chain.length - 1} fallback${chain.length > 2 ? "s" : ""})`}
+            </Badge>
+          ) : undefined
+        }
+      />
       {!status.isLoading && !enabled && (
-        <Card className="border-amber-300 bg-amber-50 text-sm text-amber-900">
-          The assistant is switched off because the server has no <code>ANTHROPIC_API_KEY</code>. Everything else in this app works without it.
-        </Card>
+        <Notice tone="warn" title="The assistant is switched off">
+          The server has no language-model key (Anthropic, Groq, NVIDIA or Hugging Face). Everything else in this app works without it.
+        </Notice>
       )}
       {msgs.length === 0 && (
         <Card>
-          <h2 className="font-medium">Ask about the patients, the matches or the system</h2>
-          <p className="mb-3 mt-1 text-sm text-slate-600">
-            The assistant looks things up with tools, against the live database and the project documentation, and shows each step. It can only read; a person
-            makes every decision on the Review page. All data here is synthetic.
+          <h2 className="font-semibold text-ink-900">Try one of these</h2>
+          <p className="mb-4 mt-1 text-sm text-ink-600">
+            It can only read; a person makes every decision on the Review page. All data here is synthetic.
           </p>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {SUGGESTIONS.map((s) => (
-              <button key={s} disabled={!enabled} onClick={() => send(s)} className="rounded border border-slate-200 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50">
+              <button
+                key={s}
+                disabled={!enabled}
+                onClick={() => void send(s)}
+                className="rounded-lg border border-line bg-white px-3.5 py-2.5 text-left text-sm text-ink-900 transition-colors hover:border-brand-400 hover:bg-brand-50 disabled:opacity-60"
+              >
                 {s}
               </button>
             ))}
           </div>
         </Card>
       )}
-      <div className="space-y-4" aria-live="polite">
+      <div className="space-y-5" aria-live="polite">
         {msgs.map((m) =>
           m.role === "user" ? (
-            <div key={m.id} className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-blue-600 px-4 py-2 text-sm text-white">{m.content}</div>
+            <div key={m.id} className="flex items-start justify-end gap-2.5">
+              <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-brand-700 px-4 py-2.5 text-sm text-white">{m.content}</div>
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-100 text-ink-700"><UserIcon className="size-4" aria-hidden /></span>
+            </div>
           ) : (
-            <div key={m.id} className="max-w-[95%] space-y-2">
-              {m.tools.length > 0 && <div className="space-y-1">{m.tools.map((t) => <ToolChip key={t.id} t={t} />)}</div>}
-              {(m.content || m.state === "streaming") && (
-                <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-2.5 text-sm leading-relaxed text-slate-900">
-                  {m.content ? <Markdown text={m.content} /> : <span className="text-slate-500">Thinking…</span>}
-                  {m.state === "streaming" && m.content && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-slate-400 align-middle" aria-hidden />}
-                </div>
-              )}
-              {m.error && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900">{m.error}</p>}
-              {m.usage && (
-                <p className="text-xs text-slate-500">
-                  {m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? "" : "s"} · {m.usage.input_tokens.toLocaleString("en-US")} tokens in, {m.usage.output_tokens.toLocaleString("en-US")} out · {status.data?.agent_model}
-                </p>
-              )}
+            <div key={m.id} className="flex items-start gap-2.5">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800"><Bot className="size-4" aria-hidden /></span>
+              <div className="min-w-0 max-w-[92%] flex-1 space-y-2">
+                {m.tools.length > 0 && <div className="space-y-1">{m.tools.map((t) => <ToolChip key={t.id} t={t} />)}</div>}
+                {(m.content || m.state === "streaming") && (
+                  <div className="rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink-900 shadow-card">
+                    {m.content ? <Markdown text={m.content} /> : <span className="text-ink-600">Thinking…</span>}
+                    {m.state === "streaming" && m.content && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-ink-400 align-middle" aria-hidden />}
+                  </div>
+                )}
+                {m.error && <p role="alert" className="rounded-lg border border-bad-mid/40 bg-bad-bg px-3 py-2 text-sm text-bad-fg">{m.error}</p>}
+                {m.usage && (
+                  <p className="text-xs text-ink-600">
+                    {m.usage.tool_calls} tool call{m.usage.tool_calls === 1 ? "" : "s"} · {m.usage.input_tokens.toLocaleString("en-US")} tokens in, {m.usage.output_tokens.toLocaleString("en-US")} out · {status.data?.agent_model}
+                  </p>
+                )}
+              </div>
             </div>
           ),
         )}
         <div ref={bottom} />
       </div>
       <form
-        className="sticky bottom-3 flex items-end gap-2 rounded-xl border border-slate-300 bg-white p-2 shadow-md"
+        className="sticky bottom-3 flex items-end gap-2 rounded-xl border border-control bg-white p-2 shadow-pop"
         onSubmit={(e) => {
           e.preventDefault();
-          send(text);
+          void send(text);
         }}
       >
-        <textarea
+        <Textarea
           aria-label="Your question"
           rows={2}
           value={text}
@@ -156,21 +190,21 @@ export default function AssistantPage() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              send(text);
+              void send(text);
             }
           }}
           placeholder={enabled ? "Ask a question…  (Enter to send, Shift+Enter for a new line)" : "Assistant is off"}
-          className="min-h-10 flex-1 resize-none rounded px-2 py-1 text-sm focus:outline-none"
+          className="min-h-10 flex-1 resize-none"
           maxLength={4000}
         />
         {busy ? (
-          <button type="button" className="rounded border border-slate-300 px-3 py-1.5 text-sm" onClick={() => abort.current?.abort()}>Stop</button>
+          <Button variant="secondary" onClick={() => abort.current?.abort()} icon={<Square className="size-4" aria-hidden />}>Stop</Button>
         ) : (
-          <button className="rounded bg-blue-600 px-4 py-1.5 text-sm font-medium text-white" disabled={!enabled || !text.trim()}>Send</button>
+          <Button type="submit" disabled={!enabled || !text.trim()} icon={<Send className="size-4" aria-hidden />}>Send</Button>
         )}
       </form>
       {msgs.length > 0 && !busy && (
-        <button className="self-center text-xs text-slate-500 underline" onClick={() => setMsgs([])}>Start a new conversation</button>
+        <button className="self-center text-xs font-medium text-ink-700 underline underline-offset-2 hover:text-ink-950" onClick={() => setMsgs([])}>Start a new conversation</button>
       )}
     </div>
   );
